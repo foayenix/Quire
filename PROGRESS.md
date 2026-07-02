@@ -3,7 +3,7 @@
 Canvas library chosen: **react-flow (@xyflow/react)** — reason: the design is fully bespoke (custom folded-paper cards, sentence-level thread anchors, semantic zoom map state). React Flow provides pan/zoom, viewport get/set APIs (needed for Reader↔Canvas position restore and Review "show" pan-to-object), plain React custom nodes, and custom SVG edge rendering — without fighting tldraw's opinionated shape/chrome system.
 
 - [x] Stage 0 — Scaffold & design tokens
-- [ ] Stage 1 — Identity & shell chrome
+- [x] Stage 1 — Identity & shell chrome
 - [ ] Stage 2 — Canvas, empty state
 - [ ] Stage 3 — Canvas populated + core object components
 - [ ] Stage 4 — Threads & stitch selection
@@ -21,4 +21,5 @@ Canvas library chosen: **react-flow (@xyflow/react)** — reason: the design is 
 
 ## Notes / deviations log
 
+- **Stage 1**: Glyph library in `src/components/glyphs.tsx` (LogoMark, LogoMarkSmall, StitchGlyph, SpineGlyph, FoldedPageGlyph + 16×16 UI icons), extracted verbatim from frames #1a/#2a/#2b. Reusable `TopBar` shell in `src/components/TopBar.tsx`. Favicon at `public/quire.svg`. Glyph colors use tokens (`var(--accent)`) so Stage 7 dark mapping is automatic.
 - **Stage 0**: Vite 7 + React 19 + TypeScript. Deps: `@xyflow/react` (canvas), `pdfjs-dist`, `idb`, `docx` (for Stage 8 export). Fonts loaded from Google Fonts in `index.html`. Tokens in `src/styles/tokens.css` as CSS variables with a `[data-theme='dark']` scope for the candlelit-study set. IndexedDB wrapper stub in `src/db/index.ts` (schema finalized in Stage 14).

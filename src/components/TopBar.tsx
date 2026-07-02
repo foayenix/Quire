@@ -1,0 +1,89 @@
+import type { ReactNode } from 'react'
+import { LogoMarkSmall } from './glyphs'
+
+/**
+ * Reusable top bar shell (Canvas / Reader / Library) — per frame #2a.
+ * 52px tall, logo + "Quire" wordmark + divider + surface title on the left,
+ * a status/actions area on the right.
+ */
+export function TopBar({
+  title,
+  titlePlaceholder = false,
+  left,
+  right,
+}: {
+  title?: string
+  /** Untitled state renders in the faint placeholder color (#2b). */
+  titlePlaceholder?: boolean
+  /** Optional content replacing the logo group entirely (Reader back affordance). */
+  left?: ReactNode
+  right?: ReactNode
+}) {
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        height: 52,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        padding: '0 20px',
+        zIndex: 20,
+        pointerEvents: 'none',
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, pointerEvents: 'auto' }}>
+        {left ?? (
+          <>
+            <LogoMarkSmall />
+            <span style={{ font: "500 17px var(--font-serif)", color: 'var(--ink)' }}>Quire</span>
+            {title !== undefined && (
+              <>
+                <span style={{ width: 1, height: 16, background: 'var(--border)' }} />
+                <span
+                  style={{
+                    font: '400 12.5px var(--font-sans)',
+                    color: titlePlaceholder ? 'var(--ink-faint)' : 'var(--ink-secondary)',
+                  }}
+                >
+                  {title}
+                </span>
+              </>
+            )}
+          </>
+        )}
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 14, pointerEvents: 'auto' }}>{right}</div>
+    </div>
+  )
+}
+
+/** Quiet text button used in the top bar right area ("Library", "Saved · 2m ago"). */
+export function TopBarText({
+  children,
+  onClick,
+}: {
+  children: ReactNode
+  onClick?: () => void
+}) {
+  if (!onClick) {
+    return <span style={{ font: '400 12.5px var(--font-sans)', color: 'var(--ink-secondary)' }}>{children}</span>
+  }
+  return (
+    <button
+      onClick={onClick}
+      style={{
+        font: '400 12.5px var(--font-sans)',
+        color: 'var(--ink-secondary)',
+        background: 'none',
+        border: 'none',
+        padding: 0,
+      }}
+    >
+      {children}
+    </button>
+  )
+}
