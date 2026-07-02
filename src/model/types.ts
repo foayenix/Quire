@@ -66,6 +66,15 @@ export interface Block {
   /** Position on the Spine; null = "loose" */
   spineIndex: number | null
   region?: string
+  /** Display word count override (sample blocks are excerpts of longer prose). */
+  wordCount?: number
+}
+
+/** A loose highlight placed on the canvas as a small yellow quote card. */
+export interface QuoteCard {
+  id: string
+  highlightId: string
+  position: XY
 }
 
 export interface Stitch {

@@ -1,0 +1,111 @@
+import { memo, useMemo, type CSSProperties } from 'react'
+import type { NodeProps } from '@xyflow/react'
+import { useApp } from '../../store'
+import { blockWordCount, sentenceFootnotes } from '../../model/derive'
+
+/**
+ * Writing block — 300–340px prose card, frame #2a. Loose variant (spineIndex
+ * null): dashed border, translucent paper, muted prose, "· loose" word count.
+ * Sentences render as individually addressable spans (drag-to-cite targets).
+ */
+export const WritingBlockNode = memo(function WritingBlockNode({ id, selected }: NodeProps) {
+  const app = useApp()
+  const block = useMemo(() => app.blocks.find((b) => b.id === id), [app.blocks, id])
+  const footnotes = useMemo(
+    () => (block ? sentenceFootnotes(app, id) : new Map<string, number[]>()),
+    [app.blocks, app.stitches, id],
+  )
+  if (!block) return null
+
+  const loose = block.spineIndex === null
+  const aiming = app.ui.dragCite != null
+  const aimTarget = app.ui.dragCite?.target
+
+  const style: CSSProperties = loose
+    ? {
+        width: block.width,
+        background: 'rgba(255,253,248,.7)',
+        border: selected ? 'var(--selection-border)' : '1px dashed rgba(42,37,30,.25)',
+        borderRadius: 8,
+        padding: '14px 18px 11px',
+        boxShadow: selected ? 'var(--selection-glow)' : 'none',
+      }
+    : {
+        width: block.width,
+        background: 'var(--paper-block)',
+        border: selected ? 'var(--selection-border)' : '1px solid var(--border)',
+        borderRadius: 8,
+        padding: '14px 18px 11px',
+        boxShadow: selected ? 'var(--selection-glow)' : 'var(--shadow-resting)',
+      }
+
+  return (
+    <div data-block-id={id} style={style}>
+      <div
+        style={{
+          font: '600 10px var(--font-sans)',
+          letterSpacing: '.14em',
+          textTransform: 'uppercase',
+          color: 'var(--ink-faint)',
+        }}
+      >
+        {block.kicker}
+      </div>
+      <div
+        style={{
+          font: '400 13.5px/1.7 var(--font-serif)',
+          color: loose ? 'var(--ink-secondary)' : 'var(--ink-prose)',
+          marginTop: 8,
+          textWrap: 'pretty',
+        }}
+      >
+        {block.sentences.map((s) => {
+          const fns = footnotes.get(s.id)
+          const isAim = aimTarget?.blockId === id && aimTarget?.sentenceId === s.id
+          return (
+            <span key={s.id}>
+              <span
+                data-sentence-id={s.id}
+                data-block-id={id}
+                className={aiming ? 'q-sentence q-sentence-aiming' : 'q-sentence'}
+                style={
+                  fns
+                    ? {
+                        borderBottom: '1px solid rgba(var(--accent-rgb),.45)',
+                        ...(isAim ? aimStyle : undefined),
+                      }
+                    : isAim
+                      ? aimStyle
+                      : undefined
+                }
+              >
+                {s.text}
+              </span>
+              {fns?.map((n) => (
+                <sup key={n} style={{ font: '500 9px var(--font-sans)', color: 'var(--accent)' }}>
+                  &nbsp;{n}
+                </sup>
+              ))}
+            </span>
+          )
+        })}
+      </div>
+      <div
+        style={{
+          font: '400 10.5px var(--font-sans)',
+          color: 'var(--ink-faint)',
+          textAlign: 'right',
+          marginTop: 8,
+        }}
+      >
+        {blockWordCount(block)} words{loose ? ' · loose' : ''}
+      </div>
+    </div>
+  )
+})
+
+/** Hovered-sentence treatment during a thread drag — frame #2c "aim". */
+const aimStyle: CSSProperties = {
+  borderBottom: '1.5px solid rgba(var(--accent-rgb),.55)',
+  background: 'rgba(var(--accent-rgb),.07)',
+}

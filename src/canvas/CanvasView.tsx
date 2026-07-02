@@ -1,22 +1,120 @@
-import { ReactFlow, Background, BackgroundVariant, ReactFlowProvider } from '@xyflow/react'
+import { useEffect, useMemo, useCallback } from 'react'
+import {
+  ReactFlow,
+  Background,
+  BackgroundVariant,
+  ReactFlowProvider,
+  useNodesState,
+  useReactFlow,
+  type Node,
+  type NodeTypes,
+} from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import { useApp, setUI } from '../store'
+import { useApp, setState, setUI, getState, newId, type AppState } from '../store'
 import { TopBar, TopBarText } from '../components/TopBar'
 import { Toolbar } from './Toolbar'
 import { EmptyState } from './EmptyState'
+import { ZoomControl } from './ZoomControl'
+import { SpineTab } from './SpineTab'
+import { SourceCardNode } from './nodes/SourceCardNode'
+import { WritingBlockNode } from './nodes/WritingBlockNode'
+import { QuoteCardNode } from './nodes/QuoteCardNode'
+import { RegionLabelNode } from './nodes/RegionLabelNode'
+import { SavedIndicator } from './SavedIndicator'
+
+const nodeTypes: NodeTypes = {
+  source: SourceCardNode,
+  block: WritingBlockNode,
+  quote: QuoteCardNode,
+  region: RegionLabelNode,
+}
+
+function buildNodes(app: AppState): Node[] {
+  return [
+    ...app.regions.map<Node>((r) => ({
+      id: r.id,
+      type: 'region',
+      position: r.position,
+      data: {},
+      selectable: false,
+    })),
+    ...app.sources.map<Node>((s) => ({ id: s.id, type: 'source', position: s.position, data: {} })),
+    ...app.blocks.map<Node>((b) => ({ id: b.id, type: 'block', position: b.position, data: {} })),
+    ...app.quoteCards.map<Node>((q) => ({ id: q.id, type: 'quote', position: q.position, data: {} })),
+  ]
+}
 
 function CanvasInner() {
   const app = useApp()
+  const { screenToFlowPosition } = useReactFlow()
   const hasContent = app.sources.length > 0 || app.blocks.length > 0
+
+  const [nodes, setNodes, onNodesChange] = useNodesState(buildNodes(getState()))
+
+  // Rebuild RF nodes when entities appear/disappear; keep live selection.
+  useEffect(() => {
+    setNodes((prev) => {
+      const selected = new Set(prev.filter((n) => n.selected).map((n) => n.id))
+      return buildNodes(app).map((n) => (selected.has(n.id) ? { ...n, selected: true } : n))
+    })
+  }, [app.sources, app.blocks, app.quoteCards, app.regions, setNodes])
+
+  const onNodeDragStop = useCallback((_e: unknown, node: Node) => {
+    const patch = (arr: Array<{ id: string; position: { x: number; y: number } }>) =>
+      arr.map((it) => (it.id === node.id ? { ...it, position: node.position } : it))
+    const s = getState()
+    if (node.type === 'source') setState({ sources: patch(s.sources) as AppState['sources'] })
+    else if (node.type === 'block') setState({ blocks: patch(s.blocks) as AppState['blocks'] })
+    else if (node.type === 'quote') setState({ quoteCards: patch(s.quoteCards) as AppState['quoteCards'] })
+    else if (node.type === 'region') setState({ regions: patch(s.regions) as AppState['regions'] })
+  }, [])
+
+  const onSelectionChange = useCallback(({ nodes: sel }: { nodes: Node[] }) => {
+    const first = sel[0]
+    if (!first) {
+      if (getState().ui.selection?.kind !== 'stitch') setUI({ selection: null })
+      return
+    }
+    const kind = first.type === 'source' ? 'source' : first.type === 'block' ? 'block' : 'quote'
+    setUI({ selection: { kind, id: first.id } })
+  }, [])
+
+  const addBlock = useCallback(() => {
+    const center = screenToFlowPosition({ x: window.innerWidth / 2, y: window.innerHeight / 2 })
+    const id = newId('blk')
+    const s = getState()
+    setState({
+      blocks: [
+        ...s.blocks,
+        {
+          id,
+          kicker: 'Untitled block',
+          sentences: [{ id: newId('sent'), text: '' }],
+          position: { x: center.x - 160, y: center.y - 60 },
+          width: 320,
+          spineIndex: null,
+        },
+      ],
+    })
+    setUI({ editingBlockId: id })
+  }, [screenToFlowPosition])
+
+  const nodesMemo = useMemo(() => nodes, [nodes])
 
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%', background: 'var(--field)' }}>
       <ReactFlow
-        nodes={[]}
+        nodes={nodesMemo}
         edges={[]}
+        nodeTypes={nodeTypes}
+        onNodesChange={onNodesChange}
+        onNodeDragStop={onNodeDragStop}
+        onSelectionChange={onSelectionChange}
         proOptions={{ hideAttribution: true }}
-        minZoom={0.1}
+        minZoom={0.08}
         maxZoom={2.5}
+        defaultViewport={app.thesis.viewport}
+        nodesConnectable={false}
         style={{ background: 'var(--field)' }}
       >
         <Background variant={BackgroundVariant.Dots} gap={24} size={1} color="rgba(42,37,30,.05)" />
@@ -25,16 +123,27 @@ function CanvasInner() {
       <TopBar
         title={app.thesis.title || 'Untitled thesis'}
         titlePlaceholder={!app.thesis.title}
-        right={<TopBarText>Library</TopBarText>}
+        right={
+          <>
+            <TopBarText onClick={() => setUI({ view: 'library' })}>Library</TopBarText>
+            <SavedIndicator />
+          </>
+        }
       />
 
-      {!hasContent && <EmptyState />}
+      {!hasContent && <EmptyState onWriteBlock={addBlock} />}
 
       <Toolbar
         hasContent={hasContent}
         activeTool={app.ui.activeTool}
+        reviewOpen={app.ui.panel === 'review'}
+        onAddBlock={addBlock}
         onThread={() => setUI((u) => ({ activeTool: u.activeTool === 'thread' ? null : 'thread' }))}
+        onReview={() => setUI((u) => ({ panel: u.panel === 'review' ? null : 'review' }))}
       />
+
+      <SpineTab onClick={() => setUI((u) => ({ panel: u.panel === 'spine' ? null : 'spine' }))} />
+      <ZoomControl />
     </div>
   )
 }

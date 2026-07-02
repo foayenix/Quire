@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import type {
   Block,
   Highlight,
+  QuoteCard,
   Region,
   ReviewFinding,
   Source,
@@ -61,6 +62,7 @@ export interface AppState {
   blocks: Block[]
   stitches: Stitch[]
   regions: Region[]
+  quoteCards: QuoteCard[]
   ui: UIState
   hydrated: boolean
 }
@@ -80,6 +82,7 @@ export const initialState: AppState = {
   blocks: [],
   stitches: [],
   regions: [],
+  quoteCards: [],
   ui: {
     view: 'canvas',
     readerSourceId: null,

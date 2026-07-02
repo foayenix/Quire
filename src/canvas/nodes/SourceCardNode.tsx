@@ -1,0 +1,49 @@
+import { memo, useMemo } from 'react'
+import type { NodeProps } from '@xyflow/react'
+import { useApp } from '../../store'
+import { citedHighlightCount, highlightCount } from '../../model/derive'
+
+/** Source card — 200px wide folded-paper card, frame #2a. */
+export const SourceCardNode = memo(function SourceCardNode({ id, selected }: NodeProps) {
+  const app = useApp()
+  const source = useMemo(() => app.sources.find((s) => s.id === id), [app.sources, id])
+  if (!source) return null
+
+  const highlights = highlightCount(app, id)
+  const cited = citedHighlightCount(app, id)
+
+  return (
+    <div
+      className="q-source-card"
+      data-source-id={id}
+      style={{
+        width: 200,
+        background: 'var(--paper)',
+        border: selected ? 'var(--selection-border)' : '1px solid var(--border)',
+        borderRadius: 8,
+        padding: selected ? '12.5px 14.5px' : '13px 15px',
+        boxShadow: selected ? 'var(--selection-glow)' : 'var(--shadow-resting)',
+      }}
+    >
+      <div style={{ font: '600 13.5px/1.3 var(--font-serif)', color: 'var(--ink)' }}>{source.title}</div>
+      <div style={{ font: '400 11px var(--font-sans)', color: 'var(--ink-secondary)', marginTop: 2 }}>
+        {source.authors} · {source.year}
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 10 }}>
+        <div
+          style={{
+            width: 8,
+            height: 8,
+            borderRadius: 2,
+            background: 'var(--hl-chip)',
+            border: '1px solid rgba(42,37,30,.15)',
+          }}
+        />
+        <div style={{ font: '400 10.5px var(--font-sans)', color: 'var(--ink-tertiary)' }}>
+          {highlights} highlight{highlights === 1 ? '' : 's'}
+          {cited > 0 && ` · ${cited} cited`}
+        </div>
+      </div>
+    </div>
+  )
+})

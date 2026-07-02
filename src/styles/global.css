@@ -37,3 +37,19 @@ input,
 textarea {
   font-family: inherit;
 }
+
+/* Folded corner on source cards — 15×15 top-right, per frame #2a. */
+.q-source-card {
+  position: relative;
+}
+.q-source-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 15px;
+  height: 15px;
+  background: linear-gradient(225deg, var(--field) 50%, var(--fold-back) 50%);
+  border-bottom-left-radius: 6px;
+  border-top-right-radius: 7px;
+}
