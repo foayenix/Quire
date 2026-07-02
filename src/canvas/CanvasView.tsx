@@ -25,6 +25,8 @@ import { ThemeToggle } from '../components/ThemeToggle'
 import { SpinePanel } from './SpinePanel'
 import { ReviewPanel } from '../review/ReviewPanel'
 import { runReview } from '../review/runReview'
+import { MapLayer } from './MapLayer'
+import { useMapMode } from './mapMode'
 import { ThreadLayer, clearStitchSelection } from './ThreadLayer'
 import { DragCiteLayer } from './DragCiteLayer'
 
@@ -55,6 +57,7 @@ function buildNodes(app: AppState): Node[] {
 function CanvasInner() {
   const app = useApp()
   const { screenToFlowPosition, setCenter } = useReactFlow()
+  const { mapMode, zoom } = useMapMode()
   const hasContent = app.sources.length > 0 || app.blocks.length > 0
 
   const [nodes, setNodes, onNodesChange] = useNodesState(buildNodes(getState()))
@@ -154,7 +157,7 @@ function CanvasInner() {
         onNodeDragStop={onNodeDragStop}
         onSelectionChange={onSelectionChange}
         proOptions={{ hideAttribution: true }}
-        minZoom={0.08}
+        minZoom={0.14}
         maxZoom={2.5}
         defaultViewport={app.thesis.viewport}
         nodesConnectable={false}
@@ -169,13 +172,45 @@ function CanvasInner() {
       >
         <Background
           variant={BackgroundVariant.Dots}
-          gap={24}
-          size={1}
-          color={app.ui.dark ? 'rgba(232,225,212,.045)' : 'rgba(42,37,30,.05)'}
+          gap={mapMode ? 48 / zoom : 24}
+          size={mapMode ? 1 / zoom : 1}
+          color={
+            app.ui.dark
+              ? mapMode
+                ? 'rgba(232,225,212,.035)'
+                : 'rgba(232,225,212,.045)'
+              : mapMode
+                ? 'rgba(42,37,30,.035)'
+                : 'rgba(42,37,30,.05)'
+          }
         />
+        <MapLayer />
         <ThreadLayer />
         <DragCiteLayer />
       </ReactFlow>
+
+      {mapMode && (
+        <div
+          className="q-fade-in"
+          style={{
+            position: 'absolute',
+            top: 64,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            background: 'var(--paper)',
+            border: '1px solid var(--border)',
+            borderRadius: 99,
+            padding: '6px 16px',
+            font: '400 11.5px var(--font-sans)',
+            color: 'var(--ink-secondary)',
+            boxShadow: '0 2px 8px rgba(42,37,30,.08)',
+            zIndex: 20,
+            pointerEvents: 'none',
+          }}
+        >
+          Double-click a region to dive back in.
+        </div>
+      )}
 
       <TopBar
         title={app.thesis.title || 'Untitled thesis'}

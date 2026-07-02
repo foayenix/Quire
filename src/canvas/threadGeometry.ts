@@ -53,18 +53,23 @@ export function cubicAt(p0: XY, p1: XY, p2: XY, p3: XY, t: number): XY {
   }
 }
 
+const anchorCache = new Map<string, XY>()
+
 /**
  * Flow-coordinate position of a sentence span's first line start, relative to
  * its block node origin. Measured from the DOM (spans carry data attributes),
- * divided by zoom to undo the viewport transform.
+ * divided by zoom to undo the viewport transform. Falls back to the last
+ * measurement when the span isn't rendered (semantic-zoom map state).
  */
 export function sentenceAnchorOffset(sentenceId: string, zoom: number): XY | null {
   const el = document.querySelector(`[data-sentence-id="${CSS.escape(sentenceId)}"]`)
   const nodeEl = el?.closest('.react-flow__node')
-  if (!el || !nodeEl) return null
+  if (!el || !nodeEl) return anchorCache.get(sentenceId) ?? null
   const rects = (el as HTMLElement).getClientRects()
-  if (rects.length === 0) return null
+  if (rects.length === 0) return anchorCache.get(sentenceId) ?? null
   const r = rects[0]
   const nr = nodeEl.getBoundingClientRect()
-  return { x: (r.left - nr.left) / zoom, y: (r.top + r.height / 2 - nr.top) / zoom }
+  const offset = { x: (r.left - nr.left) / zoom, y: (r.top + r.height / 2 - nr.top) / zoom }
+  anchorCache.set(sentenceId, offset)
+  return offset
 }

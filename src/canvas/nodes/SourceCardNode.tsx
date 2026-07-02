@@ -4,13 +4,56 @@ import { useApp, getState } from '../../store'
 import { citedHighlightCount, highlightCount } from '../../model/derive'
 import { startDragCite } from '../dragCite'
 import { openReader } from '../../reader/openReader'
+import { idNoise, mapScale, useMapMode } from '../mapMode'
 
 /** Source card — 200px wide folded-paper card, frame #2a. */
 export const SourceCardNode = memo(function SourceCardNode({ id, selected }: NodeProps) {
   const app = useApp()
   const { screenToFlowPosition } = useReactFlow()
+  const { mapMode, zoom } = useMapMode()
   const source = useMemo(() => app.sources.find((s) => s.id === id), [app.sources, id])
   if (!source) return null
+
+  if (mapMode) {
+    // semantic zoom: text degrades to placeholder strokes at a fixed screen size
+    const s = mapScale(zoom)
+    return (
+      <div className="q-fade-in" style={{ width: 70 * s, height: 40 * s }}>
+        <div
+          style={{
+            transform: `scale(${s})`,
+            transformOrigin: 'top left',
+            width: 70,
+            height: 40,
+            background: 'var(--paper)',
+            border: selected ? '1.5px solid var(--accent)' : '1px solid rgba(42,37,30,.14)',
+            borderRadius: 4,
+            padding: '6px 7px',
+            boxShadow: selected ? '0 0 0 2px rgba(var(--accent-rgb),.12)' : 'none',
+          }}
+        >
+          <div
+            style={{
+              width: `${55 + idNoise(id) * 22}%`,
+              height: 3,
+              borderRadius: 2,
+              background: 'rgba(42,37,30,.22)',
+            }}
+          />
+          <div
+            style={{
+              width: `${34 + idNoise(id, 7) * 14}%`,
+              height: 2.5,
+              borderRadius: 2,
+              background: 'rgba(42,37,30,.1)',
+              marginTop: 4,
+            }}
+          />
+          <div style={{ width: 8, height: 3, borderRadius: 2, background: 'var(--hl-swatch)', marginTop: 6 }} />
+        </div>
+      </div>
+    )
+  }
 
   const highlights = highlightCount(app, id)
   const cited = citedHighlightCount(app, id)

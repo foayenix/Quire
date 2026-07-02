@@ -2,11 +2,13 @@ import { memo, useMemo } from 'react'
 import { useReactFlow, type NodeProps } from '@xyflow/react'
 import { useApp, getState } from '../../store'
 import { startDragCite } from '../dragCite'
+import { mapScale, useMapMode } from '../mapMode'
 
 /** Quote card — a loose highlight on canvas, yellow paper, frame #2a. */
 export const QuoteCardNode = memo(function QuoteCardNode({ id, selected }: NodeProps) {
   const app = useApp()
   const { screenToFlowPosition } = useReactFlow()
+  const { mapMode, zoom } = useMapMode()
   const card = useMemo(() => app.quoteCards.find((q) => q.id === id), [app.quoteCards, id])
   const highlight = useMemo(
     () => app.highlights.find((h) => h.id === card?.highlightId),
@@ -17,6 +19,29 @@ export const QuoteCardNode = memo(function QuoteCardNode({ id, selected }: NodeP
     [app.sources, highlight],
   )
   if (!card || !highlight) return null
+
+  if (mapMode) {
+    const s = mapScale(zoom)
+    return (
+      <div className="q-fade-in" style={{ width: 80 * s, height: 34 * s }}>
+        <div
+          style={{
+            transform: `scale(${s})`,
+            transformOrigin: 'top left',
+            width: 80,
+            height: 34,
+            background: 'var(--hl-quote-card)',
+            border: selected ? '1.5px solid var(--accent)' : '1px solid rgba(42,37,30,.16)',
+            borderRadius: 3,
+            padding: '6px 7px',
+          }}
+        >
+          <div style={{ width: '80%', height: 2.5, borderRadius: 2, background: 'rgba(74,66,56,.25)' }} />
+          <div style={{ width: '55%', height: 2.5, borderRadius: 2, background: 'rgba(74,66,56,.15)', marginTop: 4 }} />
+        </div>
+      </div>
+    )
+  }
 
   const text = highlight.text
   const quoted = text.startsWith('…') ? `“${text}”` : `“…${text}…”`

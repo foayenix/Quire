@@ -38,6 +38,19 @@ textarea {
   font-family: inherit;
 }
 
+/* Semantic-zoom crossfade */
+@keyframes q-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.q-fade-in {
+  animation: q-fade-in 0.25s ease;
+}
+
 /* Folded corner on source cards — 15×15 top-right, per frame #2a. */
 .q-source-card {
   position: relative;

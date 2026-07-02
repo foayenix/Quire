@@ -2,6 +2,7 @@ import { memo, useMemo, type CSSProperties } from 'react'
 import type { NodeProps } from '@xyflow/react'
 import { useApp } from '../../store'
 import { blockWordCount, sentenceFootnotes, spineNumbers } from '../../model/derive'
+import { idNoise, mapScale, useMapMode } from '../mapMode'
 
 /**
  * Writing block — 300–340px prose card, frame #2a. Loose variant (spineIndex
@@ -10,12 +11,56 @@ import { blockWordCount, sentenceFootnotes, spineNumbers } from '../../model/der
  */
 export const WritingBlockNode = memo(function WritingBlockNode({ id, selected }: NodeProps) {
   const app = useApp()
+  const { mapMode, zoom } = useMapMode()
   const block = useMemo(() => app.blocks.find((b) => b.id === id), [app.blocks, id])
   const footnotes = useMemo(
     () => (block ? sentenceFootnotes(app, id) : new Map<string, number[]>()),
     [app.blocks, app.stitches, id],
   )
   if (!block) return null
+
+  if (mapMode) {
+    const s = mapScale(zoom)
+    const isLoose = block.spineIndex === null
+    const w = isLoose ? 96 : Math.round(88 + (block.width - 280) * 0.13)
+    const h = isLoose ? 50 : 52 + Math.min(block.sentences.length, 3) * 2
+    const kicker = block.kicker.split(' — ')[0].slice(0, 4).toUpperCase()
+    const lines = Math.min(3, Math.max(2, Math.round(block.sentences.length / 2)))
+    return (
+      <div className="q-fade-in" style={{ width: w * s, height: h * s }}>
+        <div
+          style={{
+            transform: `scale(${s})`,
+            transformOrigin: 'top left',
+            width: w,
+            height: h,
+            background: isLoose ? 'var(--loose-bg)' : 'var(--paper-block)',
+            border: selected
+              ? '1.5px solid var(--accent)'
+              : isLoose
+                ? '1px dashed var(--loose-border)'
+                : '1px solid rgba(42,37,30,.14)',
+            borderRadius: 4,
+            padding: '7px 8px',
+          }}
+        >
+          {!isLoose && <div style={{ font: '600 8px var(--font-mono)', color: 'var(--ink-faint)' }}>{kicker}</div>}
+          {Array.from({ length: lines }).map((_, i) => (
+            <div
+              key={i}
+              style={{
+                width: `${85 - i * 8 - idNoise(id, i) * 10}%`,
+                height: 2.5,
+                borderRadius: 2,
+                background: isLoose ? 'rgba(42,37,30,.12)' : 'rgba(42,37,30,.14)',
+                marginTop: i === 0 ? (isLoose ? 6 : 5) : 3,
+              }}
+            />
+          ))}
+        </div>
+      </div>
+    )
+  }
 
   const loose = block.spineIndex === null
   const aiming = app.ui.dragCite != null

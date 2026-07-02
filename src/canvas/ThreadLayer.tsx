@@ -4,6 +4,7 @@ import { useApp, setUI, getState } from '../store'
 import type { Stitch, ThreadType, XY } from '../model/types'
 import { rectEdgePoint, sentenceAnchorOffset, threadPath, type ThreadPath } from './threadGeometry'
 import { StitchPopover } from './StitchPopover'
+import { MAP_ZOOM } from './mapMode'
 
 /** Re-measure once after mount and when fonts finish loading (layout shifts). */
 function useMeasureTick() {
@@ -74,6 +75,7 @@ export function ThreadLayer() {
             type={stitch.type}
             path={path}
             selected={stitch.id === selectedId}
+            mapZoom={zoom < MAP_ZOOM ? zoom : undefined}
             onClick={() => setUI({ selection: { kind: 'stitch', id: stitch.id } })}
           />
         ))}
@@ -105,22 +107,25 @@ function Thread({
   path,
   selected,
   onClick,
+  mapZoom,
   accent = 'var(--accent)',
 }: {
   type: ThreadType
   path: ThreadPath
   selected?: boolean
   onClick?: () => void
+  /** set when the canvas is in map state — threads keep a 1.2px screen width */
+  mapZoom?: number
   accent?: string
 }) {
-  const strokeWidth = selected ? 1.8 : 1.4
-  const dash = type === 'contradicts' ? '6 6' : undefined
+  const strokeWidth = mapZoom ? 1.2 / mapZoom : selected ? 1.8 : 1.4
+  const dash = type === 'contradicts' ? (mapZoom ? `${4 / mapZoom} ${4 / mapZoom}` : '6 6') : undefined
   return (
     <g>
-      {selected && (
+      {selected && !mapZoom && (
         <path d={path.d} fill="none" stroke="var(--thread-underlay)" strokeWidth={7} strokeLinecap="round" />
       )}
-      <circle cx={path.origin.x} cy={path.origin.y} r={selected ? 4 : 3} fill={accent} />
+      {!mapZoom && <circle cx={path.origin.x} cy={path.origin.y} r={selected ? 4 : 3} fill={accent} />}
       <path
         d={path.d}
         fill="none"
@@ -138,18 +143,20 @@ function Thread({
           strokeWidth={strokeWidth}
           strokeLinecap="round"
           opacity={0.5}
-          transform="translate(2 4)"
+          transform={mapZoom ? `translate(${2 / mapZoom} ${4 / mapZoom})` : 'translate(2 4)'}
         />
       )}
-      <circle
-        cx={path.anchor.x}
-        cy={path.anchor.y}
-        r={selected ? 3 : 2.2}
-        fill="none"
-        stroke={accent}
-        strokeWidth={strokeWidth}
-      />
-      {selected && (
+      {!mapZoom && (
+        <circle
+          cx={path.anchor.x}
+          cy={path.anchor.y}
+          r={selected ? 3 : 2.2}
+          fill="none"
+          stroke={accent}
+          strokeWidth={strokeWidth}
+        />
+      )}
+      {selected && !mapZoom && (
         <>
           <circle cx={path.origin.x} cy={path.origin.y} r={9} fill="none" stroke="rgba(var(--accent-rgb),.35)" strokeWidth={1.4} />
           <circle cx={path.anchor.x} cy={path.anchor.y} r={9} fill="none" stroke="rgba(var(--accent-rgb),.35)" strokeWidth={1.4} />
