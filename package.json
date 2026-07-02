@@ -9,6 +9,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/eb-garamond": "^5.2.7",
+    "@fontsource-variable/source-sans-3": "^5.2.9",
+    "@fontsource/ibm-plex-mono": "^5.2.7",
     "@xyflow/react": "^12.8.1",
     "docx": "^9.5.0",
     "idb": "^8.0.3",

@@ -4,7 +4,7 @@ Canvas library chosen: **react-flow (@xyflow/react)** — reason: the design is 
 
 - [x] Stage 0 — Scaffold & design tokens
 - [x] Stage 1 — Identity & shell chrome
-- [ ] Stage 2 — Canvas, empty state
+- [x] Stage 2 — Canvas, empty state
 - [ ] Stage 3 — Canvas populated + core object components
 - [ ] Stage 4 — Threads & stitch selection
 - [ ] Stage 5 — Drag-to-cite interaction
@@ -21,5 +21,6 @@ Canvas library chosen: **react-flow (@xyflow/react)** — reason: the design is 
 
 ## Notes / deviations log
 
+- **Stage 2**: Canvas surface (`src/canvas/CanvasView.tsx`) on React Flow with dot-grid Background (gap 24, 1px, `rgba(42,37,30,.05)`); EmptyState + Toolbar components with Thread/Review disabled at `opacity:.4`. Data model (`src/model/types.ts`) and reactive store (`src/store/index.ts`, `useSyncExternalStore`) laid down for later stages. **Deviation**: fonts self-hosted via `@fontsource` packages (same Google typefaces) instead of the Google Fonts CDN link — the brief requires "no network dependency in the core experience", and the CDN is unreachable in this build environment. Empty-state buttons are visual stubs; wired in Stages 3/12. TODO: "drop a PDF anywhere" handler comes with Stage 12 import flow.
 - **Stage 1**: Glyph library in `src/components/glyphs.tsx` (LogoMark, LogoMarkSmall, StitchGlyph, SpineGlyph, FoldedPageGlyph + 16×16 UI icons), extracted verbatim from frames #1a/#2a/#2b. Reusable `TopBar` shell in `src/components/TopBar.tsx`. Favicon at `public/quire.svg`. Glyph colors use tokens (`var(--accent)`) so Stage 7 dark mapping is automatic.
 - **Stage 0**: Vite 7 + React 19 + TypeScript. Deps: `@xyflow/react` (canvas), `pdfjs-dist`, `idb`, `docx` (for Stage 8 export). Fonts loaded from Google Fonts in `index.html`. Tokens in `src/styles/tokens.css` as CSS variables with a `[data-theme='dark']` scope for the candlelit-study set. IndexedDB wrapper stub in `src/db/index.ts` (schema finalized in Stage 14).

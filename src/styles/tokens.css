@@ -61,8 +61,8 @@
   --thread-dash: 6 6;             /* contradicts */
 
   /* ---- Typography ---- */
-  --font-serif: 'EB Garamond', Georgia, serif;
-  --font-sans: 'Source Sans 3', 'Source Sans Pro', system-ui, sans-serif;
+  --font-serif: 'EB Garamond Variable', 'EB Garamond', Georgia, serif;
+  --font-sans: 'Source Sans 3 Variable', 'Source Sans 3', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 }
 

@@ -1,0 +1,99 @@
+/** Core Quire data model — per handoff README "State Management". */
+
+export type ThreadType = 'cites' | 'supports' | 'contradicts'
+export type CitationStyle = 'chicago' | 'apa' | 'mla'
+
+export interface XY {
+  x: number
+  y: number
+}
+
+export interface Viewport {
+  x: number
+  y: number
+  zoom: number
+}
+
+export interface Thesis {
+  id: string
+  title: string
+  citationStyle: CitationStyle
+  appearance: 'light' | 'dark'
+  viewport: Viewport
+  lastSavedAt: number | null
+  onboarded: boolean
+}
+
+export interface Source {
+  id: string
+  title: string
+  authors: string
+  year: string
+  publisher?: string
+  journal?: string
+  citationKey: string
+  fileName?: string
+  /** id into the `files` IDB store when a real PDF is attached */
+  fileId?: string
+  pageCount?: number
+  position: XY
+  region?: string
+  lastOpenedAt?: number
+  unread?: boolean
+}
+
+export interface Highlight {
+  id: string
+  sourceId: string
+  page: number
+  section?: string
+  text: string
+  note?: string
+}
+
+export interface Sentence {
+  id: string
+  text: string
+}
+
+export interface Block {
+  id: string
+  /** Kicker label, e.g. "3.2 — Situated knowledge" */
+  kicker: string
+  sentences: Sentence[]
+  position: XY
+  width: number
+  /** Position on the Spine; null = "loose" */
+  spineIndex: number | null
+  region?: string
+}
+
+export interface Stitch {
+  id: string
+  /** Origin: a whole source, or a specific highlight within it */
+  sourceId: string
+  highlightId?: string
+  /** Target: a specific sentence in a writing block */
+  blockId: string
+  sentenceId: string
+  type: ThreadType
+  createdAt: number
+}
+
+export interface Region {
+  id: string
+  label: string
+  position: XY
+}
+
+export interface ReviewFinding {
+  id: string
+  category: string
+  objectId: string
+  objectKind: 'block' | 'source' | 'stitch'
+  title: string
+  quote?: string
+  observation: string
+  pillLabel?: string
+  dismissed: boolean
+}

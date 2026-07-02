@@ -1,9 +1,5 @@
-import { TopBar, TopBarText } from './components/TopBar'
+import { CanvasView } from './canvas/CanvasView'
 
 export default function App() {
-  return (
-    <div style={{ position: 'relative', height: '100%', background: 'var(--field)' }}>
-      <TopBar title="Untitled thesis" titlePlaceholder right={<TopBarText>Library</TopBarText>} />
-    </div>
-  )
+  return <CanvasView />
 }

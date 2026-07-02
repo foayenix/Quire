@@ -1,0 +1,138 @@
+import { useSyncExternalStore } from 'react'
+import type {
+  Block,
+  Highlight,
+  Region,
+  ReviewFinding,
+  Source,
+  Stitch,
+  Thesis,
+  ThreadType,
+  Viewport,
+} from '../model/types'
+
+export type Overlay = 'search' | 'settings' | 'import' | 'export' | null
+export type Panel = 'spine' | 'review' | null
+export type View = 'canvas' | 'reader' | 'library'
+
+export interface Selection {
+  kind: 'source' | 'block' | 'quote' | 'stitch'
+  id: string
+}
+
+export interface DragCite {
+  /** origin of the payed-out thread */
+  sourceId: string
+  highlightId?: string
+  originPoint: { x: number; y: number } // flow coordinates
+  cursorPoint: { x: number; y: number }
+  /** target under cursor, when aiming at a sentence */
+  target?: { blockId: string; sentenceId: string }
+  /** set when dropped and awaiting type pick */
+  picking?: boolean
+  pickType?: ThreadType
+}
+
+export interface UIState {
+  view: View
+  readerSourceId: string | null
+  /** canvas viewport saved when leaving for Reader/Library — restored on return */
+  savedViewport: Viewport | null
+  activeTool: 'thread' | null
+  selection: Selection | null
+  panel: Panel
+  overlay: Overlay
+  dark: boolean
+  zoom: number
+  dragCite: DragCite | null
+  editingBlockId: string | null
+  /** review findings (derived on demand, kept for dismissal state) */
+  findings: ReviewFinding[]
+  reviewBusy: boolean
+  reviewOllamaDown: boolean
+  onboardingStep: number | null
+  toast: string | null
+}
+
+export interface AppState {
+  thesis: Thesis
+  sources: Source[]
+  highlights: Highlight[]
+  blocks: Block[]
+  stitches: Stitch[]
+  regions: Region[]
+  ui: UIState
+  hydrated: boolean
+}
+
+export const initialState: AppState = {
+  thesis: {
+    id: 'thesis-1',
+    title: '',
+    citationStyle: 'chicago',
+    appearance: 'light',
+    viewport: { x: 0, y: 0, zoom: 1 },
+    lastSavedAt: null,
+    onboarded: false,
+  },
+  sources: [],
+  highlights: [],
+  blocks: [],
+  stitches: [],
+  regions: [],
+  ui: {
+    view: 'canvas',
+    readerSourceId: null,
+    savedViewport: null,
+    activeTool: null,
+    selection: null,
+    panel: null,
+    overlay: null,
+    dark: false,
+    zoom: 1,
+    dragCite: null,
+    editingBlockId: null,
+    findings: [],
+    reviewBusy: false,
+    reviewOllamaDown: false,
+    onboardingStep: null,
+    toast: null,
+  },
+  hydrated: false,
+}
+
+let state: AppState = initialState
+const listeners = new Set<() => void>()
+
+export function getState(): AppState {
+  return state
+}
+
+export function setState(patch: Partial<AppState> | ((s: AppState) => Partial<AppState>)) {
+  const p = typeof patch === 'function' ? patch(state) : patch
+  state = { ...state, ...p }
+  listeners.forEach((l) => l())
+}
+
+export function setUI(patch: Partial<UIState> | ((u: UIState) => Partial<UIState>)) {
+  const p = typeof patch === 'function' ? patch(state.ui) : patch
+  setState({ ui: { ...state.ui, ...p } })
+}
+
+function subscribe(l: () => void) {
+  listeners.add(l)
+  return () => {
+    listeners.delete(l)
+  }
+}
+
+/** Subscribe a component to the whole store; select with useMemo where needed. */
+export function useApp(): AppState {
+  return useSyncExternalStore(subscribe, getState)
+}
+
+let idCounter = 0
+export function newId(prefix: string): string {
+  idCounter += 1
+  return `${prefix}-${Date.now().toString(36)}-${idCounter}`
+}
