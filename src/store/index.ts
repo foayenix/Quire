@@ -164,6 +164,11 @@ export function useApp(): AppState {
   return useSyncExternalStore(subscribe, getState)
 }
 
+// dev-only introspection for tests
+if (typeof window !== 'undefined' && import.meta.env?.DEV) {
+  ;(window as unknown as Record<string, unknown>).__quire = { getState, setUI }
+}
+
 let idCounter = 0
 export function newId(prefix: string): string {
   idCounter += 1

@@ -162,13 +162,16 @@ function Thread({
           <circle cx={path.anchor.x} cy={path.anchor.y} r={9} fill="none" stroke="rgba(var(--accent-rgb),.35)" strokeWidth={1.4} />
         </>
       )}
-      {/* invisible wide hit area for selection */}
+      {/* invisible wide hit area for selection (inert while a thread is being payed out) */}
       <path
         d={path.d}
         fill="none"
         stroke="transparent"
         strokeWidth={12}
-        style={{ pointerEvents: onClick ? 'stroke' : 'none', cursor: 'pointer' }}
+        style={{
+          pointerEvents: onClick && !getState().ui.dragCite ? 'stroke' : 'none',
+          cursor: 'pointer',
+        }}
         onClick={(e) => {
           e.stopPropagation()
           onClick?.()

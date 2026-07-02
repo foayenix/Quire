@@ -30,6 +30,7 @@ import { useMapMode } from './mapMode'
 import { BlockEditor } from '../modals/BlockEditor'
 import { beginImport } from '../modals/ImportModal'
 import { ViewportPortal } from '@xyflow/react'
+import { OnboardingWelcome, OnboardingCoach, OnboardingPayoff } from '../onboarding/Onboarding'
 import { ThreadLayer, clearStitchSelection } from './ThreadLayer'
 import { DragCiteLayer } from './DragCiteLayer'
 
@@ -204,6 +205,7 @@ function CanvasInner() {
         <MapLayer />
         <ThreadLayer />
         <DragCiteLayer />
+        <OnboardingCoach />
         {app.ui.editingBlockId && <BlockEditor />}
         {app.ui.importDraft?.dropPosition && (
           <ViewportPortal>
@@ -280,9 +282,12 @@ function CanvasInner() {
         }
       />
 
-      {!hasContent && (
+      {!hasContent && app.ui.onboardingStep === null && (
         <EmptyState onWriteBlock={addBlock} onImport={() => setUI({ overlay: 'import' })} />
       )}
+
+      <OnboardingWelcome />
+      <OnboardingPayoff />
 
       <Toolbar
         hasContent={hasContent}

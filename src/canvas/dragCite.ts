@@ -32,12 +32,14 @@ export function hitTestSentence(
   clientX: number,
   clientY: number,
 ): { blockId: string; sentenceId: string } | null {
-  const el = document.elementFromPoint(clientX, clientY)
-  if (!el) return null
-  const direct = el.closest('[data-sentence-id]') as HTMLElement | null
-  if (direct) return { blockId: direct.dataset.blockId!, sentenceId: direct.dataset.sentenceId! }
-
-  const blockEl = el.closest('[data-block-id]') as HTMLElement | null
+  // walk the whole stack — SVG thread paths may sit above the prose
+  const stack = document.elementsFromPoint(clientX, clientY)
+  let blockEl: HTMLElement | null = null
+  for (const el of stack) {
+    const direct = el.closest?.('[data-sentence-id]') as HTMLElement | null
+    if (direct) return { blockId: direct.dataset.blockId!, sentenceId: direct.dataset.sentenceId! }
+    if (!blockEl) blockEl = (el.closest?.('[data-block-id]') as HTMLElement | null) ?? null
+  }
   if (!blockEl) return null
   const blockId = blockEl.dataset.blockId!
 
