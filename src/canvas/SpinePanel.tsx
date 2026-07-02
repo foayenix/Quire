@@ -268,18 +268,26 @@ const FORMATS = ['.docx', 'LaTeX', 'PDF'] as const
 /** "Bind the manuscript" — export popover anchored above the Spine footer. */
 function ExportPopover({ worksCited, onClose }: { worksCited: number; onClose: () => void }) {
   const app = useApp()
-  const [format, setFormat] = useState<(typeof FORMATS)[number]>('.docx')
+  const [format, setFormat] = useState<(typeof FORMATS)[number]>(() =>
+    app.thesis.exportFormat === 'latex' ? 'LaTeX' : app.thesis.exportFormat === 'pdf' ? 'PDF' : '.docx',
+  )
   const [styleOpen, setStyleOpen] = useState(false)
 
   const doExport = async () => {
     const state = getState()
-    if (format === '.docx') await exportDocx(state)
-    else if (format === 'LaTeX') exportLatex(state)
-    else {
-      setUI({ toast: 'PDF binding isn’t ready yet — .docx and LaTeX carry the manuscript for now.' })
-      return
+    try {
+      if (format === '.docx') await exportDocx(state)
+      else if (format === 'LaTeX') exportLatex(state)
+      else {
+        setUI({ toast: 'PDF binding isn’t ready yet — .docx and LaTeX carry the manuscript for now.' })
+        return
+      }
+      onClose()
+    } catch {
+      setUI({
+        toast: 'The manuscript wouldn’t bind this time. Nothing was lost — try exporting again.',
+      })
     }
-    onClose()
   }
 
   const setStyle = (s: CitationStyle) => {

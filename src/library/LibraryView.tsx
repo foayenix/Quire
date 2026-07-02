@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useApp, setUI } from '../store'
+import { useApp, setUI, getState } from '../store'
 import type { Source } from '../model/types'
 import { highlightCount, sourceStitchCount } from '../model/derive'
 import { LogoMarkSmall, SearchIcon } from '../components/glyphs'
@@ -46,6 +46,18 @@ export function LibraryView() {
   const [sort, setSort] = useState<Sort>('opened')
   const [semanticRank, setSemanticRank] = useState<Map<string, number> | null>(null)
   const embedCache = useRef<Map<string, number[]>>(new Map())
+
+  // Esc returns to the canvas (unless an overlay owns it)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      const { ui } = getState()
+      if (ui.overlay) return
+      setUI({ view: 'canvas' })
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   const cited = (s: Source) => sourceStitchCount(app, s.id) > 0
   const hasNotes = (s: Source) => app.highlights.some((h) => h.sourceId === s.id && h.note)

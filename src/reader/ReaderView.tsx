@@ -30,6 +30,21 @@ export function ReaderView() {
   const [popover, setPopover] = useState<{ x: number; y: number; text: string; section: number } | null>(null)
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null)
 
+  // Esc dismisses the selection popover, then leaves the Reader
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      if (getState().ui.overlay) return // an overlay owns Esc
+      setPopover((p) => {
+        if (p) return null
+        closeReader()
+        return null
+      })
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
   // mark source as read
   useEffect(() => {
     if (!source || (!source.unread && source.lastOpenedAt)) return
