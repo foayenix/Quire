@@ -152,7 +152,7 @@ export function setUI(patch: Partial<UIState> | ((u: UIState) => Partial<UIState
   setState({ ui: { ...state.ui, ...p } })
 }
 
-function subscribe(l: () => void) {
+export function subscribe(l: () => void) {
   listeners.add(l)
   return () => {
     listeners.delete(l)

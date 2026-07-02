@@ -199,6 +199,7 @@ export function DragCiteLayer() {
             padding: 3,
             boxShadow: '0 3px 8px rgba(42,37,30,.12)',
             zIndex: 951,
+            pointerEvents: 'all',
           }}
         >
           {TYPES.map((t) => {

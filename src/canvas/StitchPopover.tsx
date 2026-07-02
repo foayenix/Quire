@@ -63,6 +63,7 @@ export function StitchPopover({ stitch, midpoint }: { stitch: Stitch; midpoint: 
         boxShadow: 'var(--shadow-popover)',
         overflow: 'hidden',
         zIndex: 902,
+        pointerEvents: 'all',
         cursor: 'default',
       }}
       onClick={(e) => e.stopPropagation()}

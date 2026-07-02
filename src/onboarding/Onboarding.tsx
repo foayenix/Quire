@@ -22,7 +22,15 @@ export function OnboardingWelcome() {
 
   const trySample = () => {
     const seeded = sampleState()
-    setState({ ...seeded, thesis: { ...seeded.thesis, onboarded: false } })
+    setState({
+      thesis: { ...seeded.thesis, onboarded: false },
+      sources: seeded.sources,
+      highlights: seeded.highlights,
+      blocks: seeded.blocks,
+      stitches: seeded.stitches,
+      regions: seeded.regions,
+      quoteCards: seeded.quoteCards,
+    })
     // the gesture needs the Thread tool in hand
     setUI({ onboardingStep: 2, activeTool: 'thread' })
   }
@@ -156,6 +164,7 @@ export function OnboardingCoach() {
               padding: '14px 17px',
               boxShadow: '0 8px 24px rgba(42,37,30,.3)',
               zIndex: 940,
+              pointerEvents: 'all',
             }}
           >
             <div

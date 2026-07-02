@@ -28,6 +28,11 @@ export default function App() {
   // dark mode is scoped to Canvas + Reader; overlays map to the surface they sit over
   const dark = app.ui.dark && app.ui.view !== 'library'
 
+  // quiet while the saved thesis unfolds from IndexedDB
+  if (!app.hydrated) {
+    return <div style={{ height: '100%', background: 'var(--field)' }} />
+  }
+
   return (
     <div data-theme={dark ? 'dark' : undefined} style={{ position: 'relative', height: '100%' }}>
       {app.ui.view === 'reader' && app.ui.readerSourceId ? (

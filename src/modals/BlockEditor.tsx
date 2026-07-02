@@ -231,7 +231,7 @@ export function BlockEditor() {
       <ViewportPortal>
         <div
           ref={wrapRef}
-          style={{ position: 'absolute', left: block.position.x - 40, top: block.position.y - 20, zIndex: 946 }}
+          style={{ position: 'absolute', left: block.position.x - 40, top: block.position.y - 20, zIndex: 946, pointerEvents: 'all' }}
         >
           <div
             style={{
