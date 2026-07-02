@@ -21,6 +21,7 @@ import { WritingBlockNode } from './nodes/WritingBlockNode'
 import { QuoteCardNode } from './nodes/QuoteCardNode'
 import { RegionLabelNode } from './nodes/RegionLabelNode'
 import { SavedIndicator } from './SavedIndicator'
+import { ThreadLayer, clearStitchSelection } from './ThreadLayer'
 
 const nodeTypes: NodeTypes = {
   source: SourceCardNode,
@@ -101,6 +102,18 @@ function CanvasInner() {
 
   const nodesMemo = useMemo(() => nodes, [nodes])
 
+  // Esc clears selection and the active tool.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setUI({ selection: null, activeTool: null })
+        setNodes((ns) => ns.map((n) => (n.selected ? { ...n, selected: false } : n)))
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [setNodes])
+
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%', background: 'var(--field)' }}>
       <ReactFlow
@@ -115,9 +128,11 @@ function CanvasInner() {
         maxZoom={2.5}
         defaultViewport={app.thesis.viewport}
         nodesConnectable={false}
+        onPaneClick={clearStitchSelection}
         style={{ background: 'var(--field)' }}
       >
         <Background variant={BackgroundVariant.Dots} gap={24} size={1} color="rgba(42,37,30,.05)" />
+        <ThreadLayer />
       </ReactFlow>
 
       <TopBar

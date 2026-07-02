@@ -20,6 +20,10 @@ export const WritingBlockNode = memo(function WritingBlockNode({ id, selected }:
   const loose = block.spineIndex === null
   const aiming = app.ui.dragCite != null
   const aimTarget = app.ui.dragCite?.target
+  const selectedStitch =
+    app.ui.selection?.kind === 'stitch'
+      ? app.stitches.find((st) => st.id === app.ui.selection!.id)
+      : undefined
 
   const style: CSSProperties = loose
     ? {
@@ -62,22 +66,24 @@ export const WritingBlockNode = memo(function WritingBlockNode({ id, selected }:
         {block.sentences.map((s) => {
           const fns = footnotes.get(s.id)
           const isAim = aimTarget?.blockId === id && aimTarget?.sentenceId === s.id
+          const isStitchSelected =
+            selectedStitch?.blockId === id && selectedStitch?.sentenceId === s.id
           return (
             <span key={s.id}>
               <span
                 data-sentence-id={s.id}
                 data-block-id={id}
                 className={aiming ? 'q-sentence q-sentence-aiming' : 'q-sentence'}
-                style={
-                  fns
+                style={{
+                  ...(fns ? { borderBottom: '1px solid rgba(var(--accent-rgb),.45)' } : undefined),
+                  ...(isStitchSelected
                     ? {
-                        borderBottom: '1px solid rgba(var(--accent-rgb),.45)',
-                        ...(isAim ? aimStyle : undefined),
+                        background: 'rgba(var(--accent-rgb),.08)',
+                        borderBottom: '1.5px solid var(--accent)',
                       }
-                    : isAim
-                      ? aimStyle
-                      : undefined
-                }
+                    : undefined),
+                  ...(isAim ? aimStyle : undefined),
+                }}
               >
                 {s.text}
               </span>

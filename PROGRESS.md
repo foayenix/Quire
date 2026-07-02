@@ -6,7 +6,7 @@ Canvas library chosen: **react-flow (@xyflow/react)** — reason: the design is 
 - [x] Stage 1 — Identity & shell chrome
 - [x] Stage 2 — Canvas, empty state
 - [x] Stage 3 — Canvas populated + core object components
-- [ ] Stage 4 — Threads & stitch selection
+- [x] Stage 4 — Threads & stitch selection
 - [ ] Stage 5 — Drag-to-cite interaction
 - [ ] Stage 6 — Reader (light)
 - [ ] Stage 7 — Dark mode
@@ -21,6 +21,7 @@ Canvas library chosen: **react-flow (@xyflow/react)** — reason: the design is 
 
 ## Notes / deviations log
 
+- **Stage 4**: ThreadLayer renders stitches as SVG cubic beziers in flow coordinates (ViewportPortal): origin filled dot r3 on the source-card edge, anchor open circle r2.2 at the target sentence (measured from the DOM span, zoom-corrected); cites solid / supports doubled (+.5 opacity twin offset 2,4) / contradicts dashed 6 6. Selected thread: 7px underlay, 1.8px stroke, r9 halo rings, type pill at origin, target sentence gets bg + 1.5px underline (#4d). Popover: quote + derived provenance (footnote № real), functional type switcher, Unpick (renumbers footnotes live), dynamic consequence note. Stubs: "Open the highlight in the Reader" wires to Stage 6; "Move the anchor" shows a quiet toast until Stage 5's drag machinery can re-anchor.
 - **Stage 3**: Source card / writing block (normal + loose) / quote card / region label as React Flow custom nodes reading entities from the store by id. Sample thesis (`src/model/sample.ts`) reproduces #2a content: 12 sources, 6 blocks, 10 stitches, quote card, 4 region labels incl. Unsorted. Derived state in `src/model/derive.ts` (footnote numbering from spine order, cited counts, word counts). Sample blocks carry display `wordCount` overrides so totals match #3c (880 words). Zoom control + Spine tab (opens Stage 8 panel; stubbed to `ui.panel`). Sample data seeded at startup until Stages 13/14. Deviations: canvas shows 10 threads (one per stitch) vs. the mock's ~12 decorative paths; 9 works cited vs. mock footer's 8 — derived truthfully from data.
 - **Stage 2**: Canvas surface (`src/canvas/CanvasView.tsx`) on React Flow with dot-grid Background (gap 24, 1px, `rgba(42,37,30,.05)`); EmptyState + Toolbar components with Thread/Review disabled at `opacity:.4`. Data model (`src/model/types.ts`) and reactive store (`src/store/index.ts`, `useSyncExternalStore`) laid down for later stages. **Deviation**: fonts self-hosted via `@fontsource` packages (same Google typefaces) instead of the Google Fonts CDN link — the brief requires "no network dependency in the core experience", and the CDN is unreachable in this build environment. Empty-state buttons are visual stubs; wired in Stages 3/12. TODO: "drop a PDF anywhere" handler comes with Stage 12 import flow.
 - **Stage 1**: Glyph library in `src/components/glyphs.tsx` (LogoMark, LogoMarkSmall, StitchGlyph, SpineGlyph, FoldedPageGlyph + 16×16 UI icons), extracted verbatim from frames #1a/#2a/#2b. Reusable `TopBar` shell in `src/components/TopBar.tsx`. Favicon at `public/quire.svg`. Glyph colors use tokens (`var(--accent)`) so Stage 7 dark mapping is automatic.
