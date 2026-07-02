@@ -128,23 +128,31 @@ const regions: Region[] = [
   { id: 'unsorted', label: 'Unsorted', position: { x: 1356, y: 180 } },
 ]
 
-/** Real Haraway highlights (used by Reader mock #3a); other sources get generated ones. */
+/**
+ * Haraway highlights — the first four match the Reader mock #3a exactly
+ * (texts appear verbatim in the sample page prose so they auto-anchor).
+ */
 const harawayHighlights: Array<Partial<Highlight> & { text: string }> = [
-  { text: '…the god trick of seeing everything from nowhere…', page: 581, section: 'The persistence of vision' },
-  { text: 'Objectivity turns out to be about particular and specific embodiment', page: 582, section: 'The persistence of vision' },
-  { text: 'Feminist objectivity means quite simply situated knowledges.', page: 581, section: 'The persistence of vision' },
-  { text: 'Vision is always a question of the power to see', page: 585, section: 'The persistence of vision' },
-  { text: 'The moral is simple: only partial perspective promises objective vision.', page: 583, section: 'The persistence of vision' },
-  { text: 'Situated knowledges are about communities, not about isolated individuals.', page: 590, section: 'Objects as actors' },
-  { text: 'Accounts of a "real" world do not, then, depend on a logic of "discovery" but on a power-charged social relation of "conversation."', page: 593, section: 'Objects as actors' },
-  { text: 'Rational knowledge does not pretend to disengagement', page: 590, section: 'Objects as actors' },
-  { text: 'The split and contradictory self is the one who can interrogate positionings', page: 586, section: 'Splitting and vision' },
-  { text: 'Optics is a politics of positioning.', page: 586, section: 'Splitting and vision' },
-  { text: 'Struggles over what will count as rational accounts of the world are struggles over how to see.', page: 587, section: 'Splitting and vision' },
-  { text: 'Location is about vulnerability; location resists the politics of closure', page: 590, section: 'Objects as actors' },
-  { text: 'Science becomes the myth not of what escapes agency and responsibility, but of accountability', page: 593, section: 'Conclusion' },
-  { text: 'Situated knowledges require that the object of knowledge be pictured as an actor and agent', page: 592, section: 'Objects as actors' },
+  { text: 'the god trick of seeing everything from nowhere', page: 581, section: 'The god trick' },
+  { text: 'objectivity is about particular and specific embodiment', page: 582, section: 'The persistence of vision' },
+  {
+    text: 'only partial perspective can be held accountable',
+    page: 583,
+    section: 'Partial perspective',
+    note: 'Connect this to the calibration argument in 2.3? Same structure — trust ends in practice, not proof.',
+  },
+  { text: 'an account of vision is an account of responsibility', page: 585, section: 'Partial perspective' },
+  { text: 'Feminist objectivity means quite simply situated knowledges', page: 581, section: 'The god trick' },
+  { text: 'Vision is always a question of the power to see', page: 585, section: 'The god trick' },
+  { text: 'the fantasy of a view that belongs to no body', page: 581, section: 'The god trick' },
   { text: 'We need the power of modern critical theories of how meanings and bodies get made', page: 580, section: 'The persistence of vision' },
+  { text: 'infinite vision is an illusion, a god trick', page: 582, section: 'The persistence of vision' },
+  { text: 'Situated knowledges are about communities, not about isolated individuals', page: 590, section: 'Objects as actors' },
+  { text: 'the object of knowledge must be pictured as an actor and agent', page: 592, section: 'Objects as actors' },
+  { text: 'Rational knowledge does not pretend to disengagement', page: 590, section: 'Objects as actors' },
+  { text: 'Optics is a politics of positioning', page: 586, section: 'Objects as actors' },
+  { text: 'Location is about vulnerability; location resists the politics of closure', page: 590, section: 'Objects as actors' },
+  { text: 'a no-nonsense commitment to faithful accounts of a real world', page: 579, section: 'Introduction' },
 ]
 
 function makeHighlights(): Highlight[] {
@@ -189,7 +197,7 @@ const stitches: Stitch[] = [
   { id: 'st-1', sourceId: 'src-latour', blockId: 'blk-21', sentenceId: 'blk-21-s2', type: 'cites', createdAt: 1 },
   { id: 'st-2', sourceId: 'src-hacking', blockId: 'blk-21', sentenceId: 'blk-21-s4', type: 'supports', createdAt: 2 },
   { id: 'st-3', sourceId: 'src-collins', blockId: 'blk-23', sentenceId: 'blk-23-s2', type: 'cites', createdAt: 3 },
-  { id: 'st-4', sourceId: 'src-haraway', highlightId: 'hl-haraway-3', blockId: 'blk-32', sentenceId: 'blk-32-s2', type: 'cites', createdAt: 4 },
+  { id: 'st-4', sourceId: 'src-haraway', highlightId: 'hl-haraway-2', blockId: 'blk-32', sentenceId: 'blk-32-s2', type: 'cites', createdAt: 4 },
   { id: 'st-5', sourceId: 'src-barad', blockId: 'blk-32', sentenceId: 'blk-32-s4', type: 'supports', createdAt: 5 },
   { id: 'st-6', sourceId: 'src-daston', blockId: 'blk-34', sentenceId: 'blk-34-s2', type: 'cites', createdAt: 6 },
   { id: 'st-7', sourceId: 'src-haraway', highlightId: 'hl-haraway-1', blockId: 'blk-34', sentenceId: 'blk-34-s4', type: 'cites', createdAt: 7 },

@@ -47,6 +47,10 @@ export interface UIState {
   zoom: number
   dragCite: DragCite | null
   editingBlockId: string | null
+  /** node id to pan/zoom to when the canvas next shows ("Show on canvas", Review "show") */
+  focusObjectId: string | null
+  /** highlight selected in the Reader rail */
+  readerHighlightId: string | null
   /** review findings (derived on demand, kept for dismissal state) */
   findings: ReviewFinding[]
   reviewBusy: boolean
@@ -95,6 +99,8 @@ export const initialState: AppState = {
     zoom: 1,
     dragCite: null,
     editingBlockId: null,
+    focusObjectId: null,
+    readerHighlightId: null,
     findings: [],
     reviewBusy: false,
     reviewOllamaDown: false,

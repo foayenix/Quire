@@ -48,10 +48,26 @@ function buildNodes(app: AppState): Node[] {
 
 function CanvasInner() {
   const app = useApp()
-  const { screenToFlowPosition } = useReactFlow()
+  const { screenToFlowPosition, setCenter } = useReactFlow()
   const hasContent = app.sources.length > 0 || app.blocks.length > 0
 
   const [nodes, setNodes, onNodesChange] = useNodesState(buildNodes(getState()))
+
+  // "Show on canvas" / Review "show": pan-zoom to the requested object.
+  useEffect(() => {
+    const id = app.ui.focusObjectId
+    if (!id) return
+    const s = getState()
+    const obj =
+      s.sources.find((o) => o.id === id) ??
+      s.blocks.find((o) => o.id === id) ??
+      s.quoteCards.find((o) => o.id === id)
+    if (obj) {
+      const w = 'width' in obj && typeof obj.width === 'number' ? obj.width : 200
+      setCenter(obj.position.x + w / 2, obj.position.y + 60, { zoom: 1, duration: 500 })
+    }
+    setUI({ focusObjectId: null })
+  }, [app.ui.focusObjectId, setCenter])
 
   // Rebuild RF nodes when entities appear/disappear; keep live selection.
   useEffect(() => {
@@ -131,6 +147,11 @@ function CanvasInner() {
         nodesConnectable={false}
         nodesDraggable={app.ui.activeTool !== 'thread'}
         onPaneClick={clearStitchSelection}
+        onMoveEnd={(_e, vp) => {
+          const s = getState()
+          setState({ thesis: { ...s.thesis, viewport: vp } })
+          setUI({ zoom: vp.zoom })
+        }}
         style={{ background: 'var(--field)' }}
       >
         <Background variant={BackgroundVariant.Dots} gap={24} size={1} color="rgba(42,37,30,.05)" />

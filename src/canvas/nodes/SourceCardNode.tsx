@@ -3,6 +3,7 @@ import { useReactFlow, type NodeProps } from '@xyflow/react'
 import { useApp, getState } from '../../store'
 import { citedHighlightCount, highlightCount } from '../../model/derive'
 import { startDragCite } from '../dragCite'
+import { openReader } from '../../reader/openReader'
 
 /** Source card — 200px wide folded-paper card, frame #2a. */
 export const SourceCardNode = memo(function SourceCardNode({ id, selected }: NodeProps) {
@@ -25,6 +26,10 @@ export const SourceCardNode = memo(function SourceCardNode({ id, selected }: Nod
         e.preventDefault()
         const pt = screenToFlowPosition({ x: e.clientX, y: e.clientY })
         startDragCite({ sourceId: id, originPoint: pt, cursorPoint: pt })
+      }}
+      onDoubleClick={(e) => {
+        e.stopPropagation()
+        openReader(id)
       }}
       style={{
         cursor: threading ? 'crosshair' : undefined,
