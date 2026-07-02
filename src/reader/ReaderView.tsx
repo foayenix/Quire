@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useApp, setState, setUI, getState, newId } from '../store'
 import type { Highlight, Stitch } from '../model/types'
 import { ChevronLeftIcon, StitchGlyph } from '../components/glyphs'
+import { ThemeToggle } from '../components/ThemeToggle'
 import { closeReader } from './openReader'
 import { sampleReaderContent, type ReaderContent } from './sampleText'
 
@@ -105,6 +106,7 @@ export function ReaderView() {
 
   return (
     <div
+      data-theme={app.ui.dark ? 'dark' : undefined}
       style={{
         position: 'relative',
         height: '100%',
@@ -158,6 +160,7 @@ export function ReaderView() {
           <span style={{ font: '400 12.5px var(--font-sans)', color: 'var(--ink-secondary)' }}>
             {highlights.length} highlights · {stitchedCount} stitched
           </span>
+          <ThemeToggle />
           <button
             onClick={() => setUI({ view: 'canvas', focusObjectId: source.id, readerSourceId: null })}
             style={{
@@ -237,7 +240,7 @@ export function ReaderView() {
                           width: 3,
                           height: 11,
                           borderRadius: 2,
-                          background: 'var(--hl-chip)',
+                          background: 'var(--hl-swatch)',
                           border: '1px solid rgba(42,37,30,.12)',
                         }}
                       />
@@ -604,7 +607,7 @@ function SelectionPopover({
               width: 8,
               height: 8,
               borderRadius: 2,
-              background: 'var(--hl-chip)',
+              background: 'var(--hl-swatch)',
               border: '1px solid rgba(42,37,30,.2)',
             }}
           />
@@ -657,7 +660,7 @@ function HighlightChip({
         flex: 'none',
       }}
     >
-      <div style={{ font: 'italic 400 12.5px/1.6 var(--font-serif)', color: '#4A4238' }}>{quoted}</div>
+      <div style={{ font: 'italic 400 12.5px/1.6 var(--font-serif)', color: 'var(--quote-ink)' }}>{quoted}</div>
       {(highlight.note || editingNote) && (
         <div
           style={{

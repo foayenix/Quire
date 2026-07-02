@@ -51,7 +51,7 @@ export const SourceCardNode = memo(function SourceCardNode({ id, selected }: Nod
             width: 8,
             height: 8,
             borderRadius: 2,
-            background: 'var(--hl-chip)',
+            background: 'var(--hl-swatch)',
             border: '1px solid rgba(42,37,30,.15)',
           }}
         />

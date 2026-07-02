@@ -21,6 +21,7 @@ import { WritingBlockNode } from './nodes/WritingBlockNode'
 import { QuoteCardNode } from './nodes/QuoteCardNode'
 import { RegionLabelNode } from './nodes/RegionLabelNode'
 import { SavedIndicator } from './SavedIndicator'
+import { ThemeToggle } from '../components/ThemeToggle'
 import { ThreadLayer, clearStitchSelection } from './ThreadLayer'
 import { DragCiteLayer } from './DragCiteLayer'
 
@@ -132,7 +133,10 @@ function CanvasInner() {
   }, [setNodes])
 
   return (
-    <div style={{ position: 'relative', width: '100%', height: '100%', background: 'var(--field)' }}>
+    <div
+      data-theme={app.ui.dark ? 'dark' : undefined}
+      style={{ position: 'relative', width: '100%', height: '100%', background: 'var(--field)' }}
+    >
       <ReactFlow
         nodes={nodesMemo}
         edges={[]}
@@ -154,7 +158,12 @@ function CanvasInner() {
         }}
         style={{ background: 'var(--field)' }}
       >
-        <Background variant={BackgroundVariant.Dots} gap={24} size={1} color="rgba(42,37,30,.05)" />
+        <Background
+          variant={BackgroundVariant.Dots}
+          gap={24}
+          size={1}
+          color={app.ui.dark ? 'rgba(232,225,212,.045)' : 'rgba(42,37,30,.05)'}
+        />
         <ThreadLayer />
         <DragCiteLayer />
       </ReactFlow>
@@ -165,6 +174,7 @@ function CanvasInner() {
         right={
           <>
             <TopBarText onClick={() => setUI({ view: 'library' })}>Library</TopBarText>
+            <ThemeToggle />
             <SavedIndicator />
           </>
         }

@@ -28,8 +28,8 @@ export const WritingBlockNode = memo(function WritingBlockNode({ id, selected }:
   const style: CSSProperties = loose
     ? {
         width: block.width,
-        background: 'rgba(255,253,248,.7)',
-        border: selected ? 'var(--selection-border)' : '1px dashed rgba(42,37,30,.25)',
+        background: 'var(--loose-bg)',
+        border: selected ? 'var(--selection-border)' : '1px dashed var(--loose-border)',
         borderRadius: 8,
         padding: '14px 18px 11px',
         boxShadow: selected ? 'var(--selection-glow)' : 'none',

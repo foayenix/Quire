@@ -21,8 +21,12 @@
   --accent-btn-shadow: 0 1px 3px rgba(89, 33, 30, 0.25);
 
   --hl-chip: #f2e19c;             /* highlight yellow chip */
+  --hl-swatch: #f2e19c;           /* small yellow squares / tick marks */
   --hl-text: rgba(242, 225, 156, 0.55);  /* in-text highlight */
   --hl-quote-card: #f9efc2;       /* quote card bg */
+  --quote-ink: #4a4238;           /* italic quote text */
+  --loose-bg: rgba(255, 253, 248, 0.7);
+  --loose-border: rgba(42, 37, 30, 0.25);
 
   --border: rgba(42, 37, 30, 0.12);
   --border-hairline: rgba(42, 37, 30, 0.07);
@@ -84,8 +88,12 @@
   --accent-rgb: 192, 130, 114;
   --on-accent: #211d18;
 
+  --hl-swatch: rgba(242, 225, 156, 0.75);
   --hl-text: rgba(242, 225, 156, 0.13);
   --hl-quote-card: #34301f;
+  --quote-ink: #ddd5c6;
+  --loose-bg: rgba(38, 34, 32, 0.7);
+  --loose-border: rgba(232, 225, 212, 0.25);
 
   --border: rgba(232, 225, 212, 0.1);
   --border-hairline: rgba(232, 225, 212, 0.08);

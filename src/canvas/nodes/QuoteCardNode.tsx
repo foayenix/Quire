@@ -46,7 +46,7 @@ export const QuoteCardNode = memo(function QuoteCardNode({ id, selected }: NodeP
         boxShadow: selected ? 'var(--selection-glow)' : '0 1px 2px rgba(42,37,30,.06)',
       }}
     >
-      <div style={{ font: 'italic 400 12px/1.55 var(--font-serif)', color: '#4A4238' }}>{quoted}</div>
+      <div style={{ font: 'italic 400 12px/1.55 var(--font-serif)', color: 'var(--quote-ink)' }}>{quoted}</div>
       <div style={{ font: '400 10px var(--font-sans)', color: 'var(--ink-tertiary)', marginTop: 6 }}>
         {source?.authors} {source?.year} · p. {highlight.page}
       </div>

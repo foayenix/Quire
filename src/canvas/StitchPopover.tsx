@@ -68,7 +68,7 @@ export function StitchPopover({ stitch, midpoint }: { stitch: Stitch; midpoint: 
       onClick={(e) => e.stopPropagation()}
     >
       <div style={{ padding: '12px 16px 10px', borderBottom: '1px solid var(--border-hairline)' }}>
-        <div style={{ font: 'italic 400 12px/1.55 var(--font-serif)', color: '#4A4238' }}>{quote}</div>
+        <div style={{ font: 'italic 400 12px/1.55 var(--font-serif)', color: 'var(--quote-ink)' }}>{quote}</div>
         <div style={{ font: '400 10px var(--font-sans)', color: 'var(--ink-tertiary)', marginTop: 4 }}>
           {provenance}
         </div>
