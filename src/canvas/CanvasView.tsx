@@ -23,6 +23,8 @@ import { RegionLabelNode } from './nodes/RegionLabelNode'
 import { SavedIndicator } from './SavedIndicator'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { SpinePanel } from './SpinePanel'
+import { ReviewPanel } from '../review/ReviewPanel'
+import { runReview } from '../review/runReview'
 import { ThreadLayer, clearStitchSelection } from './ThreadLayer'
 import { DragCiteLayer } from './DragCiteLayer'
 
@@ -195,13 +197,26 @@ function CanvasInner() {
         reviewOpen={app.ui.panel === 'review'}
         onAddBlock={addBlock}
         onThread={() => setUI((u) => ({ activeTool: u.activeTool === 'thread' ? null : 'thread' }))}
-        onReview={() => setUI((u) => ({ panel: u.panel === 'review' ? null : 'review' }))}
+        onReview={() => {
+          const u = getState().ui
+          if (u.panel === 'review') {
+            setUI({ panel: null })
+          } else {
+            // user-invoked, on a scope: the selected block, or the whole canvas
+            const scope =
+              u.selection?.kind === 'block'
+                ? ({ kind: 'block', blockId: u.selection.id } as const)
+                : ({ kind: 'all' } as const)
+            void runReview(scope)
+          }
+        }}
       />
 
       {app.ui.panel !== 'spine' && (
         <SpineTab onClick={() => setUI((u) => ({ panel: u.panel === 'spine' ? null : 'spine' }))} />
       )}
       {app.ui.panel === 'spine' && <SpinePanel />}
+      {app.ui.panel === 'review' && <ReviewPanel />}
       <ZoomControl />
     </div>
   )

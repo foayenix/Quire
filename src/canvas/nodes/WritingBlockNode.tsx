@@ -44,9 +44,36 @@ export const WritingBlockNode = memo(function WritingBlockNode({ id, selected }:
       }
 
   const badgeNumber = app.ui.panel === 'spine' ? spineNumbers(app).get(id) : undefined
+  const reviewFlag =
+    app.ui.panel === 'review'
+      ? app.ui.findings.find((f) => !f.dismissed && f.objectKind === 'block' && f.objectId === id && f.pillLabel)
+      : undefined
+
+  if (reviewFlag) {
+    style.border = '1.5px dashed rgba(var(--accent-rgb),.55)'
+    style.boxShadow = '0 0 0 3px rgba(var(--accent-rgb),.07)'
+  }
 
   return (
     <div data-block-id={id} style={style}>
+      {reviewFlag && (
+        <div
+          style={{
+            position: 'absolute',
+            left: 16,
+            bottom: -13,
+            font: '500 10px var(--font-sans)',
+            color: 'var(--accent)',
+            background: 'var(--paper)',
+            border: '1px solid rgba(var(--accent-rgb),.35)',
+            borderRadius: 99,
+            padding: '2px 8px',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {reviewFlag.pillLabel}
+        </div>
+      )}
       {badgeNumber !== undefined && (
         <div
           style={{

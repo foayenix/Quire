@@ -16,6 +16,13 @@ export const SourceCardNode = memo(function SourceCardNode({ id, selected }: Nod
   const cited = citedHighlightCount(app, id)
   const threading = app.ui.activeTool === 'thread'
 
+  const reviewFindings =
+    app.ui.panel === 'review'
+      ? app.ui.findings.filter((f) => !f.dismissed && f.objectKind === 'source' && f.objectId === id)
+      : []
+  const voicePill = reviewFindings.find((f) => f.pillLabel)?.pillLabel
+  const unspent = reviewFindings.some((f) => f.category === 'Unspent reading')
+
   return (
     <div
       className="q-source-card"
@@ -39,8 +46,28 @@ export const SourceCardNode = memo(function SourceCardNode({ id, selected }: Nod
         borderRadius: 8,
         padding: selected ? '12.5px 14.5px' : '13px 15px',
         boxShadow: selected ? 'var(--selection-glow)' : 'var(--shadow-resting)',
+        opacity: unspent ? 0.55 : 1,
       }}
     >
+      {voicePill && (
+        <div
+          style={{
+            position: 'absolute',
+            left: 0,
+            bottom: -26,
+            font: '500 10px var(--font-sans)',
+            color: 'var(--accent)',
+            background: 'var(--paper)',
+            border: '1px solid rgba(var(--accent-rgb),.35)',
+            borderRadius: 99,
+            padding: '2px 8px',
+            whiteSpace: 'nowrap',
+            opacity: 1,
+          }}
+        >
+          {voicePill}
+        </div>
+      )}
       <div style={{ font: '600 13.5px/1.3 var(--font-serif)', color: 'var(--ink)' }}>{source.title}</div>
       <div style={{ font: '400 11px var(--font-sans)', color: 'var(--ink-secondary)', marginTop: 2 }}>
         {source.authors} · {source.year}

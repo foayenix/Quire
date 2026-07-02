@@ -55,6 +55,8 @@ export interface UIState {
   findings: ReviewFinding[]
   reviewBusy: boolean
   reviewOllamaDown: boolean
+  /** graph fingerprint at the last review — dismissals hold until it changes */
+  reviewFingerprint: string | null
   onboardingStep: number | null
   toast: string | null
 }
@@ -104,6 +106,7 @@ export const initialState: AppState = {
     findings: [],
     reviewBusy: false,
     reviewOllamaDown: false,
+    reviewFingerprint: null,
     onboardingStep: null,
     toast: null,
   },

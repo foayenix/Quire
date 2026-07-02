@@ -77,6 +77,22 @@ export function ThreadLayer() {
             onClick={() => setUI({ selection: { kind: 'stitch', id: stitch.id } })}
           />
         ))}
+        {/* contradicts hotspots ringed while Review is open */}
+        {app.ui.panel === 'review' &&
+          resolved
+            .filter((r) => r.stitch.type === 'contradicts')
+            .map((r) => (
+              <circle
+                key={`ring-${r.stitch.id}`}
+                cx={r.path.origin.x}
+                cy={r.path.origin.y}
+                r={14}
+                fill="none"
+                stroke="rgba(var(--accent-rgb),.3)"
+                strokeWidth={1.2}
+                strokeDasharray="3 4"
+              />
+            ))}
       </svg>
       {selected && <TypePill type={selected.stitch.type} origin={selected.path.origin} />}
       {selected && <StitchPopover stitch={selected.stitch} midpoint={selected.path.midpoint} />}
