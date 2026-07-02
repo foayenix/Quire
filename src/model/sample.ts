@@ -221,7 +221,25 @@ const quoteCards: QuoteCard[] = [
   { id: 'qc-1', highlightId: 'hl-haraway-1', position: { x: 1300, y: 485 } },
 ]
 
+const DAY = 24 * 60 * 60 * 1000
+const openedAgo: Record<string, number> = {
+  'src-haraway': 0.1 * DAY,
+  'src-daston': 0.3 * DAY,
+  'src-latour': 1.2 * DAY,
+  'src-shapin': 1.4 * DAY,
+  'src-suchman': 3 * DAY,
+  'src-hacking': 7 * DAY,
+  'src-barad': 8 * DAY,
+  'src-knorr': 14 * DAY,
+  'src-collins': 16 * DAY,
+  'src-mol': 21 * DAY,
+}
+
 export function sampleState(): AppState {
+  const now = Date.now()
+  for (const s of sources) {
+    if (openedAgo[s.id] !== undefined) s.lastOpenedAt = now - openedAgo[s.id]
+  }
   return {
     ...initialState,
     thesis: {
