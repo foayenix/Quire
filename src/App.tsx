@@ -1,11 +1,46 @@
 import { CanvasView } from './canvas/CanvasView'
 import { ReaderView } from './reader/ReaderView'
 import { LibraryView } from './library/LibraryView'
-import { useApp } from './store'
+import { SearchPalette, useSearchShortcut } from './modals/SearchPalette'
+import { SettingsModal } from './modals/SettingsModal'
+import { ImportModal } from './modals/ImportModal'
+import { Toast } from './components/Toast'
+import { useApp, setUI, getState } from './store'
+import { useEffect } from 'react'
 
 export default function App() {
   const app = useApp()
-  if (app.ui.view === 'reader' && app.ui.readerSourceId) return <ReaderView />
-  if (app.ui.view === 'library') return <LibraryView />
-  return <CanvasView />
+  useSearchShortcut()
+
+  // ⌘, opens Settings from anywhere
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === ',') {
+        e.preventDefault()
+        const { ui } = getState()
+        setUI({ overlay: ui.overlay === 'settings' ? null : 'settings' })
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  // dark mode is scoped to Canvas + Reader; overlays map to the surface they sit over
+  const dark = app.ui.dark && app.ui.view !== 'library'
+
+  return (
+    <div data-theme={dark ? 'dark' : undefined} style={{ position: 'relative', height: '100%' }}>
+      {app.ui.view === 'reader' && app.ui.readerSourceId ? (
+        <ReaderView />
+      ) : app.ui.view === 'library' ? (
+        <LibraryView />
+      ) : (
+        <CanvasView />
+      )}
+      {app.ui.overlay === 'search' && <SearchPalette />}
+      {app.ui.overlay === 'settings' && <SettingsModal />}
+      {app.ui.overlay === 'import' && <ImportModal />}
+      <Toast />
+    </div>
+  )
 }

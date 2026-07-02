@@ -1,6 +1,6 @@
 import { memo, useMemo, type CSSProperties } from 'react'
 import type { NodeProps } from '@xyflow/react'
-import { useApp } from '../../store'
+import { useApp, setUI } from '../../store'
 import { blockWordCount, sentenceFootnotes, spineNumbers } from '../../model/derive'
 import { idNoise, mapScale, useMapMode } from '../mapMode'
 
@@ -99,8 +99,20 @@ export const WritingBlockNode = memo(function WritingBlockNode({ id, selected }:
     style.boxShadow = '0 0 0 3px rgba(var(--accent-rgb),.07)'
   }
 
+  if (app.ui.editingBlockId === id) {
+    // the BlockEditor overlay stands in for the node while editing
+    style.opacity = 0
+  }
+
   return (
-    <div data-block-id={id} style={style}>
+    <div
+      data-block-id={id}
+      style={style}
+      onDoubleClick={(e) => {
+        e.stopPropagation()
+        setUI({ editingBlockId: id, selection: null })
+      }}
+    >
       {reviewFlag && (
         <div
           style={{

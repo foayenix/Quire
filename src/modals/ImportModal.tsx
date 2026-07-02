@@ -1,0 +1,341 @@
+import { useEffect, useRef, useState } from 'react'
+import { useApp, setUI, setState, getState, newId, type ImportDraft } from '../store'
+import { FoldedPageGlyph } from '../components/glyphs'
+import { parsePdf, pdfBlobs } from '../pdf/parsePdf'
+import { getDB } from '../db'
+
+/** Start an import from a dropped/picked file; opens the modal with a draft. */
+export async function beginImport(file: File, dropPosition: { x: number; y: number } | null) {
+  setUI({
+    overlay: 'import',
+    importDraft: {
+      fileName: file.name,
+      fileSize: file.size,
+      pageCount: 0,
+      parseMs: 0,
+      title: '',
+      authors: '',
+      year: '',
+      publisher: '',
+      citationKey: '',
+      flaggedField: null,
+      flagNote: null,
+      dropPosition,
+      reading: true,
+    },
+  })
+  try {
+    const parsed = await parsePdf(file)
+    const cur = getState().ui.importDraft
+    if (!cur || cur.fileName !== file.name) return
+    const fileId = newId('file')
+    pdfBlobs.set(fileId, file)
+    getDB()
+      .then((db) => db.put('files', file, fileId))
+      .catch(() => {})
+    pendingFileId = fileId
+    setUI({ importDraft: { ...parsed, dropPosition: cur.dropPosition, reading: false } })
+  } catch {
+    // quiet, instructive — never alarming
+    setUI({
+      importDraft: null,
+      overlay: null,
+      toast: 'That PDF kept its pages to itself — it may be damaged or encrypted. The original file is untouched; try another copy.',
+    })
+  }
+}
+
+let pendingFileId: string | null = null
+
+function fmtSize(bytes: number): string {
+  if (bytes > 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`
+  return `${Math.round(bytes / 1024)} KB`
+}
+
+/** Import source modal — frame #4b. */
+export function ImportModal() {
+  const app = useApp()
+  const draft = app.ui.importDraft
+  const [editing, setEditing] = useState(false)
+  const fileRef = useRef<HTMLInputElement>(null)
+
+  const close = () => setUI({ overlay: null, importDraft: null })
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        e.stopPropagation()
+        close()
+      }
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [])
+
+  const nearestRegionLabel = (): string | null => {
+    const pos = draft?.dropPosition
+    if (!pos) return null
+    const s = getState()
+    let best: { label: string; d: number } | null = null
+    for (const obj of [...s.sources, ...s.blocks.filter((b) => !b.reserved)]) {
+      if (!obj.region) continue
+      const d = Math.hypot(obj.position.x - pos.x, obj.position.y - pos.y)
+      if (d < 420 && (!best || d < best.d)) {
+        const label = s.regions.find((r) => r.id === obj.region)?.label
+        if (label) best = { label: label.split(' · ')[0], d }
+      }
+    }
+    return best?.label ?? null
+  }
+
+  const addToCanvas = () => {
+    if (!draft || draft.reading) return
+    const s = getState()
+    const pos = draft.dropPosition ?? { x: -s.thesis.viewport.x / s.thesis.viewport.zoom + 500, y: -s.thesis.viewport.y / s.thesis.viewport.zoom + 300 }
+    const regionLabel = nearestRegionLabel()
+    const region = s.regions.find((r) => r.label.startsWith(regionLabel ?? '§'))?.id
+    setState({
+      sources: [
+        ...s.sources,
+        {
+          id: newId('src'),
+          title: draft.title,
+          authors: draft.authors,
+          year: draft.year,
+          publisher: draft.publisher || undefined,
+          citationKey: draft.citationKey,
+          fileName: draft.fileName,
+          fileId: pendingFileId ?? undefined,
+          pageCount: draft.pageCount,
+          position: pos,
+          region,
+          unread: true,
+        },
+      ],
+    })
+    pendingFileId = null
+    close()
+  }
+
+  if (!draft) {
+    // opened without a file: quiet landing state
+    return (
+      <ModalShell onClose={close}>
+        <div style={{ padding: '22px 28px 18px', borderBottom: '1px solid var(--border-hairline)' }}>
+          <div style={{ font: '500 19px var(--font-serif)', color: 'var(--ink)' }}>New source</div>
+        </div>
+        <div
+          onClick={() => fileRef.current?.click()}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault()
+            const f = e.dataTransfer.files[0]
+            if (f && f.type === 'application/pdf') void beginImport(f, null)
+          }}
+          style={{
+            margin: '20px 28px',
+            border: '1.5px dashed rgba(var(--accent-rgb),.5)',
+            borderRadius: 8,
+            background: 'rgba(var(--accent-rgb),.04)',
+            padding: '40px 20px',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: 12,
+            cursor: 'pointer',
+          }}
+        >
+          <FoldedPageGlyph size={56} />
+          <span style={{ font: '400 13px var(--font-sans)', color: 'var(--ink-secondary)' }}>
+            Drop a PDF here, or click to browse. Quire reads the front matter; you confirm it.
+          </span>
+        </div>
+        <input
+          ref={fileRef}
+          type="file"
+          accept="application/pdf"
+          style={{ display: 'none' }}
+          onChange={(e) => {
+            const f = e.target.files?.[0]
+            if (f) void beginImport(f, null)
+          }}
+        />
+        <div style={{ padding: '0 28px 20px', font: '400 11px/1.6 var(--font-sans)', color: 'var(--ink-faint)' }}>
+          You can also drop a PDF anywhere on the canvas — the card will land where you let go.
+        </div>
+      </ModalShell>
+    )
+  }
+
+  const goesTo = nearestRegionLabel()
+
+  const field = (
+    label: string,
+    key: 'title' | 'authors' | 'year' | 'publisher' | 'citationKey',
+    opts: { serif?: boolean; mono?: boolean; width?: number | string; flagged?: boolean } = {},
+  ) => (
+    <div style={{ width: opts.width, flex: opts.width ? undefined : 1, display: 'flex', flexDirection: 'column', gap: 5 }}>
+      <span
+        style={{
+          font: '600 10px var(--font-sans)',
+          letterSpacing: '.14em',
+          textTransform: 'uppercase',
+          color: 'var(--ink-tertiary)',
+        }}
+      >
+        {label}
+      </span>
+      {editing ? (
+        <input
+          value={draft[key]}
+          onChange={(e) => setUI({ importDraft: { ...draft, [key]: e.target.value, ...(key === 'year' ? { flaggedField: null, flagNote: null } : {}) } as ImportDraft })}
+          style={{
+            font: opts.serif ? '500 15px var(--font-serif)' : opts.mono ? '400 12.5px var(--font-mono)' : '400 13px var(--font-sans)',
+            color: 'var(--ink)',
+            border: '1.5px solid rgba(var(--accent-rgb),.4)',
+            borderRadius: 7,
+            padding: '9px 12px',
+            background: 'var(--paper-block)',
+            outline: 'none',
+            width: '100%',
+          }}
+        />
+      ) : (
+        <div
+          style={{
+            font: opts.serif ? '500 15px var(--font-serif)' : opts.mono ? '400 12.5px var(--font-mono)' : '400 13px var(--font-sans)',
+            color: 'var(--ink)',
+            border: opts.flagged ? '1.5px solid var(--accent)' : '1px solid rgba(42,37,30,.14)',
+            borderRadius: 7,
+            padding: '9px 12px',
+            background: 'var(--paper-block)',
+            minHeight: 37,
+          }}
+        >
+          {draft[key] || <span style={{ color: 'var(--ink-faintest)' }}>—</span>}
+        </div>
+      )}
+    </div>
+  )
+
+  return (
+    <ModalShell onClose={close}>
+      <div style={{ padding: '22px 28px 18px', borderBottom: '1px solid var(--border-hairline)' }}>
+        <div style={{ font: '500 19px var(--font-serif)', color: 'var(--ink)' }}>New source</div>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 9,
+            marginTop: 12,
+            background: 'var(--field)',
+            border: '1px solid rgba(42,37,30,.1)',
+            borderRadius: 8,
+            padding: '9px 13px',
+          }}
+        >
+          <svg width={16} height={16} viewBox="0 0 104 104">
+            <path d="M32 20 h34 l14 14 v50 h-48 z" fill="var(--paper-block)" stroke="rgba(42,37,30,.4)" strokeWidth={5} strokeLinejoin="round" />
+            <path d="M66 20 v14 h14" fill="var(--fold-back)" stroke="rgba(42,37,30,.4)" strokeWidth={5} strokeLinejoin="round" />
+          </svg>
+          <span style={{ font: '400 12px var(--font-mono)', color: 'var(--ink)' }}>{draft.fileName}</span>
+          <span style={{ font: '400 11.5px var(--font-sans)', color: 'var(--ink-tertiary)' }}>
+            {draft.reading
+              ? 'reading the front matter…'
+              : `${fmtSize(draft.fileSize)} · ${draft.pageCount} pp · read in ${draft.parseMs < 1000 ? `${Math.max(1, Math.round(draft.parseMs / 100) / 10)} s`.replace('0.', '.') : `${Math.round(draft.parseMs / 1000)} s`}`}
+          </span>
+        </div>
+      </div>
+
+      <div style={{ padding: '20px 28px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+        {field('Title', 'title', { serif: true })}
+        <div style={{ display: 'flex', gap: 12 }}>
+          {field('Authors', 'authors')}
+          {field('Year', 'year', { width: 110, flagged: draft.flaggedField === 'year' })}
+        </div>
+        <div style={{ display: 'flex', gap: 12 }}>
+          {field('Publisher', 'publisher')}
+          {field('Citation key', 'citationKey', { mono: true, width: 190 })}
+        </div>
+        <div style={{ font: '400 11px/1.6 var(--font-sans)', color: 'var(--ink-tertiary)' }}>
+          {draft.flagNote ?? 'Read from the PDF’s front matter. Everything here can be edited later in the Library.'}
+        </div>
+      </div>
+
+      <div
+        style={{
+          padding: '16px 28px 20px',
+          borderTop: '1px solid var(--border-hairline)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+        }}
+      >
+        <span style={{ font: '400 12px var(--font-sans)', color: 'var(--ink-secondary)' }}>
+          {goesTo
+            ? `Goes to ${goesTo} — drop position remembered`
+            : draft.dropPosition
+              ? 'Lands where you dropped it'
+              : 'Lands at the centre of your view'}
+        </span>
+        <div style={{ display: 'flex', gap: 10 }}>
+          <button
+            onClick={() => setEditing((e) => !e)}
+            style={{
+              font: '400 12.5px var(--font-sans)',
+              color: 'var(--ink-secondary)',
+              border: '1px solid rgba(42,37,30,.2)',
+              borderRadius: 8,
+              padding: '8px 15px',
+              background: 'transparent',
+            }}
+          >
+            {editing ? 'Done editing' : 'Edit fields'}
+          </button>
+          <button
+            onClick={addToCanvas}
+            disabled={!!draft.reading}
+            style={{
+              background: 'var(--accent)',
+              color: 'var(--on-accent)',
+              borderRadius: 8,
+              padding: '8px 16px',
+              font: '500 12.5px var(--font-sans)',
+              border: 'none',
+              boxShadow: 'var(--accent-btn-shadow)',
+              opacity: draft.reading ? 0.5 : 1,
+            }}
+          >
+            Add to canvas
+          </button>
+        </div>
+      </div>
+    </ModalShell>
+  )
+}
+
+function ModalShell({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
+  return (
+    <>
+      <div onClick={onClose} style={{ position: 'absolute', inset: 0, background: 'var(--scrim)', zIndex: 60 }} />
+      <div
+        style={{
+          position: 'absolute',
+          top: '50%',
+          left: '50%',
+          transform: 'translate(-50%,-50%)',
+          width: 600,
+          background: 'var(--paper)',
+          border: '1px solid rgba(42,37,30,.15)',
+          borderRadius: 12,
+          boxShadow: 'var(--shadow-modal)',
+          overflow: 'hidden',
+          zIndex: 61,
+        }}
+      >
+        {children}
+      </div>
+    </>
+  )
+}

@@ -22,6 +22,11 @@ export interface Thesis {
   viewport: Viewport
   lastSavedAt: number | null
   onboarded: boolean
+  /** Canvas pane settings */
+  canvasSnap?: boolean
+  canvasGrid?: boolean
+  /** Export defaults pane */
+  exportFormat?: 'docx' | 'latex' | 'pdf'
 }
 
 export interface Source {

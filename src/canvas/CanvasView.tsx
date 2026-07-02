@@ -27,6 +27,9 @@ import { ReviewPanel } from '../review/ReviewPanel'
 import { runReview } from '../review/runReview'
 import { MapLayer } from './MapLayer'
 import { useMapMode } from './mapMode'
+import { BlockEditor } from '../modals/BlockEditor'
+import { beginImport } from '../modals/ImportModal'
+import { ViewportPortal } from '@xyflow/react'
 import { ThreadLayer, clearStitchSelection } from './ThreadLayer'
 import { DragCiteLayer } from './DragCiteLayer'
 
@@ -148,6 +151,16 @@ function CanvasInner() {
     <div
       data-theme={app.ui.dark ? 'dark' : undefined}
       style={{ position: 'relative', width: '100%', height: '100%', background: 'var(--field)' }}
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes('Files')) e.preventDefault()
+      }}
+      onDrop={(e) => {
+        const f = e.dataTransfer.files[0]
+        if (f && (f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'))) {
+          e.preventDefault()
+          void beginImport(f, screenToFlowPosition({ x: e.clientX, y: e.clientY }))
+        }
+      }}
     >
       <ReactFlow
         nodes={nodesMemo}
@@ -162,6 +175,8 @@ function CanvasInner() {
         defaultViewport={app.thesis.viewport}
         nodesConnectable={false}
         nodesDraggable={app.ui.activeTool !== 'thread'}
+        snapToGrid={!!app.thesis.canvasSnap}
+        snapGrid={[24, 24]}
         onPaneClick={clearStitchSelection}
         onMoveEnd={(_e, vp) => {
           const s = getState()
@@ -170,23 +185,48 @@ function CanvasInner() {
         }}
         style={{ background: 'var(--field)' }}
       >
-        <Background
-          variant={BackgroundVariant.Dots}
-          gap={mapMode ? 48 / zoom : 24}
-          size={mapMode ? 1 / zoom : 1}
-          color={
-            app.ui.dark
-              ? mapMode
-                ? 'rgba(232,225,212,.035)'
-                : 'rgba(232,225,212,.045)'
-              : mapMode
-                ? 'rgba(42,37,30,.035)'
-                : 'rgba(42,37,30,.05)'
-          }
-        />
+        {app.thesis.canvasGrid !== false && (
+          <Background
+            variant={BackgroundVariant.Dots}
+            gap={mapMode ? 48 / zoom : 24}
+            size={mapMode ? 1 / zoom : 1}
+            color={
+              app.ui.dark
+                ? mapMode
+                  ? 'rgba(232,225,212,.035)'
+                  : 'rgba(232,225,212,.045)'
+                : mapMode
+                  ? 'rgba(42,37,30,.035)'
+                  : 'rgba(42,37,30,.05)'
+            }
+          />
+        )}
         <MapLayer />
         <ThreadLayer />
         <DragCiteLayer />
+        {app.ui.editingBlockId && <BlockEditor />}
+        {app.ui.importDraft?.dropPosition && (
+          <ViewportPortal>
+            <div
+              style={{
+                position: 'absolute',
+                left: app.ui.importDraft.dropPosition.x - 100,
+                top: app.ui.importDraft.dropPosition.y - 48,
+                width: 200,
+                height: 96,
+                border: '1.5px dashed rgba(var(--accent-rgb),.5)',
+                borderRadius: 8,
+                background: 'rgba(var(--accent-rgb),.04)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                zIndex: 5,
+              }}
+            >
+              <span style={{ font: '400 11px var(--font-sans)', color: 'var(--accent)' }}>will land here</span>
+            </div>
+          </ViewportPortal>
+        )}
       </ReactFlow>
 
       {mapMode && (
@@ -219,18 +259,37 @@ function CanvasInner() {
           <>
             <TopBarText onClick={() => setUI({ view: 'library' })}>Library</TopBarText>
             <ThemeToggle />
+            <button
+              onClick={() => setUI({ overlay: 'settings' })}
+              aria-label="Settings"
+              title="Settings (⌘,)"
+              style={{ display: 'flex', background: 'none', border: 'none', padding: 2, color: 'var(--ink-secondary)' }}
+            >
+              <svg width={14} height={14} viewBox="0 0 16 16">
+                <circle cx={8} cy={8} r={2.4} stroke="currentColor" strokeWidth={1.3} fill="none" />
+                <path
+                  d="M8 1.8v2M8 12.2v2M1.8 8h2M12.2 8h2M3.6 3.6l1.4 1.4M11 11l1.4 1.4M12.4 3.6 11 5M5 11l-1.4 1.4"
+                  stroke="currentColor"
+                  strokeWidth={1.2}
+                  strokeLinecap="round"
+                />
+              </svg>
+            </button>
             <SavedIndicator />
           </>
         }
       />
 
-      {!hasContent && <EmptyState onWriteBlock={addBlock} />}
+      {!hasContent && (
+        <EmptyState onWriteBlock={addBlock} onImport={() => setUI({ overlay: 'import' })} />
+      )}
 
       <Toolbar
         hasContent={hasContent}
         activeTool={app.ui.activeTool}
         reviewOpen={app.ui.panel === 'review'}
         onAddBlock={addBlock}
+        onImport={() => setUI({ overlay: 'import' })}
         onThread={() => setUI((u) => ({ activeTool: u.activeTool === 'thread' ? null : 'thread' }))}
         onReview={() => {
           const u = getState().ui

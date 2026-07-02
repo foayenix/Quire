@@ -59,6 +59,26 @@ export interface UIState {
   reviewFingerprint: string | null
   onboardingStep: number | null
   toast: string | null
+  /** parsed-but-unconfirmed PDF import (file blob held in module memory) */
+  importDraft: ImportDraft | null
+}
+
+export interface ImportDraft {
+  fileName: string
+  fileSize: number
+  pageCount: number
+  parseMs: number
+  title: string
+  authors: string
+  year: string
+  publisher: string
+  citationKey: string
+  /** the field Quire is least sure about (e.g. Year from file metadata) */
+  flaggedField: 'year' | null
+  flagNote: string | null
+  dropPosition: { x: number; y: number } | null
+  /** true while the PDF is being read */
+  reading?: boolean
 }
 
 export interface AppState {
@@ -109,6 +129,7 @@ export const initialState: AppState = {
     reviewFingerprint: null,
     onboardingStep: null,
     toast: null,
+    importDraft: null,
   },
   hydrated: false,
 }
