@@ -1,22 +1,33 @@
 import { memo, useMemo } from 'react'
-import type { NodeProps } from '@xyflow/react'
-import { useApp } from '../../store'
+import { useReactFlow, type NodeProps } from '@xyflow/react'
+import { useApp, getState } from '../../store'
 import { citedHighlightCount, highlightCount } from '../../model/derive'
+import { startDragCite } from '../dragCite'
 
 /** Source card — 200px wide folded-paper card, frame #2a. */
 export const SourceCardNode = memo(function SourceCardNode({ id, selected }: NodeProps) {
   const app = useApp()
+  const { screenToFlowPosition } = useReactFlow()
   const source = useMemo(() => app.sources.find((s) => s.id === id), [app.sources, id])
   if (!source) return null
 
   const highlights = highlightCount(app, id)
   const cited = citedHighlightCount(app, id)
+  const threading = app.ui.activeTool === 'thread'
 
   return (
     <div
       className="q-source-card"
       data-source-id={id}
+      onPointerDown={(e) => {
+        if (getState().ui.activeTool !== 'thread') return
+        e.stopPropagation()
+        e.preventDefault()
+        const pt = screenToFlowPosition({ x: e.clientX, y: e.clientY })
+        startDragCite({ sourceId: id, originPoint: pt, cursorPoint: pt })
+      }}
       style={{
+        cursor: threading ? 'crosshair' : undefined,
         width: 200,
         background: 'var(--paper)',
         border: selected ? 'var(--selection-border)' : '1px solid var(--border)',

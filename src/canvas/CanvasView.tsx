@@ -22,6 +22,7 @@ import { QuoteCardNode } from './nodes/QuoteCardNode'
 import { RegionLabelNode } from './nodes/RegionLabelNode'
 import { SavedIndicator } from './SavedIndicator'
 import { ThreadLayer, clearStitchSelection } from './ThreadLayer'
+import { DragCiteLayer } from './DragCiteLayer'
 
 const nodeTypes: NodeTypes = {
   source: SourceCardNode,
@@ -128,11 +129,13 @@ function CanvasInner() {
         maxZoom={2.5}
         defaultViewport={app.thesis.viewport}
         nodesConnectable={false}
+        nodesDraggable={app.ui.activeTool !== 'thread'}
         onPaneClick={clearStitchSelection}
         style={{ background: 'var(--field)' }}
       >
         <Background variant={BackgroundVariant.Dots} gap={24} size={1} color="rgba(42,37,30,.05)" />
         <ThreadLayer />
+        <DragCiteLayer />
       </ReactFlow>
 
       <TopBar

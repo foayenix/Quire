@@ -1,10 +1,12 @@
 import { memo, useMemo } from 'react'
-import type { NodeProps } from '@xyflow/react'
-import { useApp } from '../../store'
+import { useReactFlow, type NodeProps } from '@xyflow/react'
+import { useApp, getState } from '../../store'
+import { startDragCite } from '../dragCite'
 
 /** Quote card — a loose highlight on canvas, yellow paper, frame #2a. */
 export const QuoteCardNode = memo(function QuoteCardNode({ id, selected }: NodeProps) {
   const app = useApp()
+  const { screenToFlowPosition } = useReactFlow()
   const card = useMemo(() => app.quoteCards.find((q) => q.id === id), [app.quoteCards, id])
   const highlight = useMemo(
     () => app.highlights.find((h) => h.id === card?.highlightId),
@@ -22,7 +24,20 @@ export const QuoteCardNode = memo(function QuoteCardNode({ id, selected }: NodeP
   return (
     <div
       data-quote-id={id}
+      onPointerDown={(e) => {
+        if (getState().ui.activeTool !== 'thread') return
+        e.stopPropagation()
+        e.preventDefault()
+        const pt = screenToFlowPosition({ x: e.clientX, y: e.clientY })
+        startDragCite({
+          sourceId: highlight.sourceId,
+          highlightId: highlight.id,
+          originPoint: pt,
+          cursorPoint: pt,
+        })
+      }}
       style={{
+        cursor: app.ui.activeTool === 'thread' ? 'crosshair' : undefined,
         width: 230,
         background: 'var(--hl-quote-card)',
         border: selected ? 'var(--selection-border)' : '1px solid rgba(42,37,30,.15)',
