@@ -1,0 +1,108 @@
+/* ============================================================
+   Quire design tokens — from design_handoff_quire/README.md
+   Light theme: "Scriptorium" · Dark theme: "candlelit study"
+   ============================================================ */
+
+:root {
+  /* ---- Light ("Scriptorium") ---- */
+  --field: #f4efe5;               /* canvas field */
+  --paper: #fcf9f2;               /* panel / card paper */
+  --paper-block: #fffdf8;         /* writing-block paper */
+
+  --ink: #2a251e;
+  --ink-secondary: #6b6355;
+  --ink-tertiary: #8a8073;
+  --ink-faint: #a39784;
+  --ink-faintest: #bfb29b;
+
+  --accent: #73302c;              /* oxblood */
+  --accent-rgb: 115, 48, 44;
+  --on-accent: #f6efe2;
+  --accent-btn-shadow: 0 1px 3px rgba(89, 33, 30, 0.25);
+
+  --hl-chip: #f2e19c;             /* highlight yellow chip */
+  --hl-text: rgba(242, 225, 156, 0.55);  /* in-text highlight */
+  --hl-quote-card: #f9efc2;       /* quote card bg */
+
+  --border: rgba(42, 37, 30, 0.12);
+  --border-hairline: rgba(42, 37, 30, 0.07);
+  --scrim: rgba(42, 37, 30, 0.15);
+
+  --selection-border: 1.5px solid var(--accent);
+  --selection-glow: 0 0 0 3px rgba(var(--accent-rgb), 0.12), 0 1px 3px rgba(42, 37, 30, 0.08);
+
+  /* dot grid */
+  --dot-grid: radial-gradient(rgba(42, 37, 30, 0.05) 1px, transparent 1px);
+  --dot-grid-size: 24px;
+  --dot-grid-map: radial-gradient(rgba(42, 37, 30, 0.035) 1px, transparent 1px);
+  --dot-grid-map-size: 48px;
+
+  /* ---- Radii ---- */
+  --radius-card: 8px;
+  --radius-block: 10px;           /* blocks / toolbars / popovers */
+  --radius-modal: 12px;
+  --radius-pill: 99px;
+
+  /* ---- Shadows ---- */
+  --shadow-resting: 0 1px 2px rgba(42, 37, 30, 0.05);
+  --shadow-popover: 0 12px 34px rgba(42, 37, 30, 0.2);
+  --shadow-modal: 0 20px 60px rgba(42, 37, 30, 0.3);
+  --shadow-panel: -8px 0 24px rgba(42, 37, 30, 0.07);
+
+  /* ---- Thread (stitch) ---- */
+  --thread-stroke: 1.4;
+  --thread-stroke-selected: 1.8;
+  --thread-stroke-map: 1.2;
+  --thread-origin-r: 3;           /* filled dot */
+  --thread-anchor-r: 2.2;         /* open circle */
+  --thread-halo-r: 9;
+  --thread-underlay: rgba(var(--accent-rgb), 0.18);
+  --thread-underlay-w: 7;
+  --thread-dash: 6 6;             /* contradicts */
+
+  /* ---- Typography ---- */
+  --font-serif: 'EB Garamond', Georgia, serif;
+  --font-sans: 'Source Sans 3', 'Source Sans Pro', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+/* ---- Dark ("candlelit study") — scoped to Canvas + Reader ---- */
+[data-theme='dark'] {
+  --field: #211d18;
+  --paper: #2a2621;
+  --paper-block: #262220;
+
+  --ink: #e8e1d4;
+  --ink-prose: #ddd5c6;
+  --ink-secondary: #9b9284;
+  --ink-tertiary: #8c8375;
+  --ink-faint: #766e60;
+  --ink-faintest: #5d564a;
+
+  --accent: #c08272;              /* terracotta replaces oxblood everywhere */
+  --accent-rgb: 192, 130, 114;
+  --on-accent: #211d18;
+
+  --hl-text: rgba(242, 225, 156, 0.13);
+  --hl-quote-card: #34301f;
+
+  --border: rgba(232, 225, 212, 0.1);
+  --border-hairline: rgba(232, 225, 212, 0.08);
+  --scrim: rgba(12, 10, 8, 0.4);
+
+  --selection-glow: 0 0 0 3px rgba(var(--accent-rgb), 0.16), 0 1px 3px rgba(0, 0, 0, 0.2);
+
+  --dot-grid: radial-gradient(rgba(232, 225, 212, 0.045) 1px, transparent 1px);
+  --dot-grid-map: radial-gradient(rgba(232, 225, 212, 0.035) 1px, transparent 1px);
+
+  --shadow-resting: 0 1px 2px rgba(0, 0, 0, 0.2);
+  --shadow-popover: 0 12px 34px rgba(0, 0, 0, 0.45);
+  --shadow-modal: 0 20px 60px rgba(0, 0, 0, 0.55);
+  --shadow-panel: -8px 0 24px rgba(0, 0, 0, 0.25);
+
+  --thread-underlay: rgba(var(--accent-rgb), 0.2);
+}
+
+:root {
+  --ink-prose: var(--ink);
+}
