@@ -44,11 +44,21 @@ const blocks: Block[] = [
     ],
   },
   {
+    id: 'blk-22',
+    kicker: '2.2',
+    position: { x: 0, y: 0 },
+    width: 0,
+    spineIndex: 1,
+    region: 'ch2',
+    reserved: true,
+    sentences: [],
+  },
+  {
     id: 'blk-23',
     kicker: '2.3 — Calibration as trust',
     position: { x: 350, y: 430 },
     width: 300,
-    spineIndex: 1,
+    spineIndex: 2,
     region: 'ch2',
     wordCount: 156,
     sentences: [
@@ -62,7 +72,7 @@ const blocks: Block[] = [
     kicker: '3.2 — Situated knowledge',
     position: { x: 1000, y: 140 },
     width: 330,
-    spineIndex: 2,
+    spineIndex: 3,
     region: 'ch3',
     wordCount: 182,
     sentences: [
@@ -78,7 +88,7 @@ const blocks: Block[] = [
     kicker: '3.4 — The view from nowhere',
     position: { x: 1010, y: 430 },
     width: 310,
-    spineIndex: 3,
+    spineIndex: 4,
     region: 'ch3',
     wordCount: 143,
     sentences: [
@@ -96,7 +106,7 @@ const blocks: Block[] = [
     kicker: 'Methodology — field sites',
     position: { x: 430, y: 730 },
     width: 340,
-    spineIndex: 4,
+    spineIndex: 5,
     region: 'meth',
     wordCount: 121,
     sentences: [

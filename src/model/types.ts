@@ -68,6 +68,8 @@ export interface Block {
   region?: string
   /** Display word count override (sample blocks are excerpts of longer prose). */
   wordCount?: number
+  /** A reserved slot on the Spine — a numbered place with nothing written yet. */
+  reserved?: boolean
 }
 
 /** A loose highlight placed on the canvas as a small yellow quote card. */

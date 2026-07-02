@@ -86,6 +86,47 @@ export function citedSources(state: Pick<AppState, 'blocks' | 'stitches' | 'sour
     .sort((a, b) => first.get(a.id)! - first.get(b.id)!)
 }
 
+/** Total words across all written blocks (loose included, reserved slots not) — per #3c footer. */
 export function totalWords(state: Pick<AppState, 'blocks'>): number {
-  return spineBlocks(state).reduce((sum, b) => sum + blockWordCount(b), 0)
+  return state.blocks.filter((b) => !b.reserved).reduce((sum, b) => sum + blockWordCount(b), 0)
+}
+
+export interface SpineRow {
+  block: Block
+  /** Reading-order number shown in the panel and on canvas badges; null for reserved slots. */
+  number: number | null
+  /** Chapter group label emitted above this row when the region changes. */
+  groupLabel?: string
+  loose: boolean
+}
+
+/**
+ * Spine panel rows — loose blocks first (they travel with the manuscript but
+ * stay behind at export), then spined blocks grouped by region. Reading-order
+ * numbers run across the whole list, skipping reserved slots.
+ */
+export function spineRows(state: Pick<AppState, 'blocks' | 'regions'>): SpineRow[] {
+  const rows: SpineRow[] = []
+  let n = 0
+  for (const b of state.blocks.filter((x) => x.spineIndex === null)) {
+    n += 1
+    rows.push({ block: b, number: n, loose: true })
+  }
+  let lastRegion: string | undefined | symbol = Symbol('none') as unknown as string
+  for (const b of spineBlocks(state)) {
+    let groupLabel: string | undefined
+    if (b.region !== lastRegion) {
+      groupLabel = state.regions.find((r) => r.id === b.region)?.label ?? b.region
+      lastRegion = b.region
+    }
+    rows.push({ block: b, number: b.reserved ? null : ++n, groupLabel, loose: false })
+  }
+  return rows
+}
+
+/** Reading-order numbers per block id (canvas badges while the Spine is open). */
+export function spineNumbers(state: Pick<AppState, 'blocks' | 'regions'>): Map<string, number> {
+  const m = new Map<string, number>()
+  for (const row of spineRows(state)) if (row.number !== null) m.set(row.block.id, row.number)
+  return m
 }

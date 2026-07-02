@@ -1,7 +1,7 @@
 import { memo, useMemo, type CSSProperties } from 'react'
 import type { NodeProps } from '@xyflow/react'
 import { useApp } from '../../store'
-import { blockWordCount, sentenceFootnotes } from '../../model/derive'
+import { blockWordCount, sentenceFootnotes, spineNumbers } from '../../model/derive'
 
 /**
  * Writing block — 300–340px prose card, frame #2a. Loose variant (spineIndex
@@ -43,8 +43,31 @@ export const WritingBlockNode = memo(function WritingBlockNode({ id, selected }:
         boxShadow: selected ? 'var(--selection-glow)' : 'var(--shadow-resting)',
       }
 
+  const badgeNumber = app.ui.panel === 'spine' ? spineNumbers(app).get(id) : undefined
+
   return (
     <div data-block-id={id} style={style}>
+      {badgeNumber !== undefined && (
+        <div
+          style={{
+            position: 'absolute',
+            top: -10,
+            left: -10,
+            width: 22,
+            height: 22,
+            borderRadius: 99,
+            background: 'var(--accent)',
+            color: 'var(--on-accent)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            font: '600 11px var(--font-mono)',
+            boxShadow: '0 1px 3px rgba(89,33,30,.3)',
+          }}
+        >
+          {badgeNumber}
+        </div>
+      )}
       <div
         style={{
           font: '600 10px var(--font-sans)',

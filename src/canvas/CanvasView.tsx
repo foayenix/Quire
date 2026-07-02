@@ -22,6 +22,7 @@ import { QuoteCardNode } from './nodes/QuoteCardNode'
 import { RegionLabelNode } from './nodes/RegionLabelNode'
 import { SavedIndicator } from './SavedIndicator'
 import { ThemeToggle } from '../components/ThemeToggle'
+import { SpinePanel } from './SpinePanel'
 import { ThreadLayer, clearStitchSelection } from './ThreadLayer'
 import { DragCiteLayer } from './DragCiteLayer'
 
@@ -42,7 +43,9 @@ function buildNodes(app: AppState): Node[] {
       selectable: false,
     })),
     ...app.sources.map<Node>((s) => ({ id: s.id, type: 'source', position: s.position, data: {} })),
-    ...app.blocks.map<Node>((b) => ({ id: b.id, type: 'block', position: b.position, data: {} })),
+    ...app.blocks
+      .filter((b) => !b.reserved)
+      .map<Node>((b) => ({ id: b.id, type: 'block', position: b.position, data: {} })),
     ...app.quoteCards.map<Node>((q) => ({ id: q.id, type: 'quote', position: q.position, data: {} })),
   ]
 }
@@ -124,6 +127,10 @@ function CanvasInner() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (getState().ui.panel) {
+          setUI({ panel: null })
+          return
+        }
         setUI({ selection: null, activeTool: null })
         setNodes((ns) => ns.map((n) => (n.selected ? { ...n, selected: false } : n)))
       }
@@ -191,7 +198,10 @@ function CanvasInner() {
         onReview={() => setUI((u) => ({ panel: u.panel === 'review' ? null : 'review' }))}
       />
 
-      <SpineTab onClick={() => setUI((u) => ({ panel: u.panel === 'spine' ? null : 'spine' }))} />
+      {app.ui.panel !== 'spine' && (
+        <SpineTab onClick={() => setUI((u) => ({ panel: u.panel === 'spine' ? null : 'spine' }))} />
+      )}
+      {app.ui.panel === 'spine' && <SpinePanel />}
       <ZoomControl />
     </div>
   )
