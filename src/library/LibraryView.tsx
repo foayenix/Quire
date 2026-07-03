@@ -5,6 +5,7 @@ import { highlightCount, sourceStitchCount } from '../model/derive'
 import { LogoMarkSmall, SearchIcon } from '../components/glyphs'
 import { openReader } from '../reader/openReader'
 import { ollamaEmbed } from '../review/ollama'
+import { createThesis, switchThesis } from '../store/persist'
 
 type Filter = 'all' | 'cited' | 'notes' | 'unread'
 type Sort = 'opened' | 'highlights' | 'stitches' | 'title'
@@ -189,7 +190,7 @@ export function LibraryView() {
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <button
-            onClick={() => setUI({ toast: 'One thesis at a time, for now — a second canvas arrives with a later binding.' })}
+            onClick={() => void createThesis()}
             style={{ font: '400 12.5px var(--font-sans)', color: 'var(--ink-secondary)', background: 'none', border: 'none' }}
           >
             New thesis
@@ -266,24 +267,50 @@ export function LibraryView() {
           >
             Theses
           </div>
-          <button
-            onClick={() => setUI({ view: 'canvas' })}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '8px 11px',
-              borderRadius: 7,
-              background: 'none',
-              border: 'none',
-              textAlign: 'left',
-            }}
-          >
-            <span style={{ width: 7, height: 7, borderRadius: 99, background: 'var(--accent)', flex: 'none' }} />
-            <span style={{ font: '400 12.5px var(--font-sans)', color: 'var(--ink)' }}>
-              {app.thesis.title.split(' — ')[0] || 'Untitled thesis'}
-            </span>
-          </button>
+          {[...app.theses]
+            .sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0))
+            .map((t) => {
+              const active = t.id === app.thesis.id
+              const title = active ? app.thesis.title : t.title
+              return (
+                <button
+                  key={t.id}
+                  onClick={() => void switchThesis(t.id)}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    padding: '8px 11px',
+                    borderRadius: 7,
+                    background: 'none',
+                    border: 'none',
+                    textAlign: 'left',
+                  }}
+                >
+                  <span
+                    style={{
+                      width: 7,
+                      height: 7,
+                      borderRadius: 99,
+                      background: active ? 'var(--accent)' : 'transparent',
+                      border: active ? 'none' : '1px solid var(--ink-faint)',
+                      flex: 'none',
+                    }}
+                  />
+                  <span
+                    style={{
+                      font: '400 12.5px var(--font-sans)',
+                      color: active ? 'var(--ink)' : 'var(--ink-secondary)',
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                    }}
+                  >
+                    {title.split(' — ')[0] || 'Untitled thesis'}
+                  </span>
+                </button>
+              )
+            })}
           <div style={{ marginTop: 'auto', font: '400 11px/1.6 var(--font-sans)', color: 'var(--ink-faint)' }}>
             A source lives once in the library and may sit on many canvases.
           </div>

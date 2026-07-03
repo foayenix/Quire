@@ -9,12 +9,15 @@ import { LogoMarkSmall } from './glyphs'
 export function TopBar({
   title,
   titlePlaceholder = false,
+  onTitleChange,
   left,
   right,
 }: {
   title?: string
   /** Untitled state renders in the faint placeholder color (#2b). */
   titlePlaceholder?: boolean
+  /** When set, the title is editable in place (canvas names its thesis here). */
+  onTitleChange?: (title: string) => void
   /** Optional content replacing the logo group entirely (Reader back affordance). */
   left?: ReactNode
   right?: ReactNode
@@ -43,14 +46,38 @@ export function TopBar({
             {title !== undefined && (
               <>
                 <span style={{ width: 1, height: 16, background: 'var(--border)' }} />
-                <span
-                  style={{
-                    font: '400 12.5px var(--font-sans)',
-                    color: titlePlaceholder ? 'var(--ink-faint)' : 'var(--ink-secondary)',
-                  }}
-                >
-                  {title}
-                </span>
+                {onTitleChange ? (
+                  <input
+                    className="q-title-input"
+                    value={titlePlaceholder ? '' : title}
+                    placeholder="Untitled thesis"
+                    onChange={(e) => onTitleChange(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === 'Escape') (e.target as HTMLInputElement).blur()
+                      e.stopPropagation()
+                    }}
+                    title="Name this thesis"
+                    style={{
+                      font: '400 12.5px var(--font-sans)',
+                      color: 'var(--ink-secondary)',
+                      background: 'transparent',
+                      border: 'none',
+                      outline: 'none',
+                      padding: 0,
+                      width: `${Math.max((titlePlaceholder ? 15 : title.length) + 2, 17)}ch`,
+                      maxWidth: 380,
+                    }}
+                  />
+                ) : (
+                  <span
+                    style={{
+                      font: '400 12.5px var(--font-sans)',
+                      color: titlePlaceholder ? 'var(--ink-faint)' : 'var(--ink-secondary)',
+                    }}
+                  >
+                    {title}
+                  </span>
+                )}
               </>
             )}
           </>

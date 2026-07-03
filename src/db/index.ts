@@ -2,9 +2,13 @@ import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import type { Block, Highlight, QuoteCard, Region, Source, Stitch, Thesis } from '../model/types'
 
 /**
- * IndexedDB persistence — local-first, no backend. Entity arrays live under
- * the fixed key 'all' in their stores; the thesis under 'thesis'; imported
- * PDF blobs under their fileId in 'files'.
+ * IndexedDB persistence — local-first, no backend. Each thesis is a record in
+ * the 'thesis' store under its id; its entity arrays live under that same
+ * thesis id in their stores. 'meta' remembers which thesis is open; imported
+ * PDF blobs sit under their fileId in 'files'.
+ *
+ * v2 kept a single thesis under the fixed keys 'thesis' / 'all' — migrated
+ * lazily on boot by persist.ts.
  */
 
 export interface QuireDB extends DBSchema {
@@ -16,12 +20,16 @@ export interface QuireDB extends DBSchema {
   regions: { key: string; value: Region[] }
   quoteCards: { key: string; value: QuoteCard[] }
   files: { key: string; value: Blob }
+  meta: { key: string; value: string }
 }
 
 const DB_NAME = 'quire'
-const DB_VERSION = 2
+const DB_VERSION = 3
 
-const STORES = ['thesis', 'sources', 'highlights', 'blocks', 'stitches', 'regions', 'quoteCards', 'files'] as const
+const STORES = ['thesis', 'sources', 'highlights', 'blocks', 'stitches', 'regions', 'quoteCards', 'files', 'meta'] as const
+
+/** The per-thesis entity stores, in the order persist.ts reads/writes them. */
+export const ENTITY_STORES = ['sources', 'highlights', 'blocks', 'stitches', 'regions', 'quoteCards'] as const
 
 let dbPromise: Promise<IDBPDatabase<QuireDB>> | null = null
 

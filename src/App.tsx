@@ -40,7 +40,8 @@ export default function App() {
       ) : app.ui.view === 'library' ? (
         <LibraryView />
       ) : (
-        <CanvasView />
+        // keyed by thesis so a canvas switch remounts React Flow at that thesis's viewport
+        <CanvasView key={app.thesis.id} />
       )}
       {app.ui.overlay === 'search' && <SearchPalette />}
       {app.ui.overlay === 'settings' && <SettingsModal />}

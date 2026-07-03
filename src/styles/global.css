@@ -66,3 +66,8 @@ textarea {
   border-bottom-left-radius: 6px;
   border-top-right-radius: 7px;
 }
+
+/* Editable thesis title in the canvas top bar. */
+.q-title-input::placeholder {
+  color: var(--ink-faint);
+}

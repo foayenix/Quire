@@ -257,6 +257,7 @@ function CanvasInner() {
       <TopBar
         title={app.thesis.title || 'Untitled thesis'}
         titlePlaceholder={!app.thesis.title}
+        onTitleChange={(title) => setState((s) => ({ thesis: { ...s.thesis, title } }))}
         right={
           <>
             <TopBarText onClick={() => setUI({ view: 'library' })}>Library</TopBarText>

@@ -83,6 +83,8 @@ export interface ImportDraft {
 
 export interface AppState {
   thesis: Thesis
+  /** Every thesis in the binding — metadata only; the active one's entities are loaded. */
+  theses: Thesis[]
   sources: Source[]
   highlights: Highlight[]
   blocks: Block[]
@@ -103,6 +105,7 @@ export const initialState: AppState = {
     lastSavedAt: null,
     onboarded: false,
   },
+  theses: [],
   sources: [],
   highlights: [],
   blocks: [],

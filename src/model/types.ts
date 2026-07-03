@@ -22,6 +22,7 @@ export interface Thesis {
   viewport: Viewport
   lastSavedAt: number | null
   onboarded: boolean
+  createdAt?: number
   /** Canvas pane settings */
   canvasSnap?: boolean
   canvasGrid?: boolean
