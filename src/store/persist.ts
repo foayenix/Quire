@@ -183,6 +183,30 @@ export async function switchThesis(id: string) {
   }
 }
 
+/** Take a thesis off the shelf for good — its canvas and stitches go with it. */
+export async function deleteThesis(id: string) {
+  const s = getState()
+  if (s.thesis.id === id) {
+    // step onto another canvas first (or a fresh one, if this was the last)
+    const remaining = s.theses.filter((t) => t.id !== id)
+    if (remaining.length) await switchThesis(remaining[0].id)
+    else await createThesis()
+  }
+  try {
+    const db = await getDB()
+    const tx = db.transaction(['thesis', ...ENTITY_STORES], 'readwrite')
+    await Promise.all([
+      tx.objectStore('thesis').delete(id),
+      ...ENTITY_STORES.map((store) => tx.objectStore(store).delete(id)),
+      tx.done,
+    ])
+    setState((st) => ({ theses: st.theses.filter((t) => t.id !== id) }))
+    setUI({ toast: 'Taken off the shelf. Its sources and stitches went with it.' })
+  } catch {
+    setUI({ toast: 'The shelf is unreachable just now — try again in a moment.' })
+  }
+}
+
 /** Load the saved theses (if any), then start autosaving. */
 export async function initPersistence() {
   try {

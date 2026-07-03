@@ -5,7 +5,7 @@ import { highlightCount, sourceStitchCount } from '../model/derive'
 import { LogoMarkSmall, SearchIcon } from '../components/glyphs'
 import { openReader } from '../reader/openReader'
 import { ollamaEmbed } from '../review/ollama'
-import { createThesis, switchThesis } from '../store/persist'
+import { createThesis, deleteThesis, switchThesis } from '../store/persist'
 
 type Filter = 'all' | 'cited' | 'notes' | 'unread'
 type Sort = 'opened' | 'highlights' | 'stitches' | 'title'
@@ -190,6 +190,13 @@ export function LibraryView() {
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <button
+            onClick={() => setUI({ overlay: 'help' })}
+            title="Help (⌘/)"
+            style={{ font: '400 12.5px var(--font-sans)', color: 'var(--ink-secondary)', background: 'none', border: 'none' }}
+          >
+            Help
+          </button>
+          <button
             onClick={() => void createThesis()}
             style={{ font: '400 12.5px var(--font-sans)', color: 'var(--ink-secondary)', background: 'none', border: 'none' }}
           >
@@ -273,42 +280,13 @@ export function LibraryView() {
               const active = t.id === app.thesis.id
               const title = active ? app.thesis.title : t.title
               return (
-                <button
+                <ThesisRow
                   key={t.id}
-                  onClick={() => void switchThesis(t.id)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 8,
-                    padding: '8px 11px',
-                    borderRadius: 7,
-                    background: 'none',
-                    border: 'none',
-                    textAlign: 'left',
-                  }}
-                >
-                  <span
-                    style={{
-                      width: 7,
-                      height: 7,
-                      borderRadius: 99,
-                      background: active ? 'var(--accent)' : 'transparent',
-                      border: active ? 'none' : '1px solid var(--ink-faint)',
-                      flex: 'none',
-                    }}
-                  />
-                  <span
-                    style={{
-                      font: '400 12.5px var(--font-sans)',
-                      color: active ? 'var(--ink)' : 'var(--ink-secondary)',
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                    }}
-                  >
-                    {title.split(' — ')[0] || 'Untitled thesis'}
-                  </span>
-                </button>
+                  title={title.split(' — ')[0] || 'Untitled thesis'}
+                  active={active}
+                  onOpen={() => void switchThesis(t.id)}
+                  onDelete={() => void deleteThesis(t.id)}
+                />
               )
             })}
           <div style={{ marginTop: 'auto', font: '400 11px/1.6 var(--font-sans)', color: 'var(--ink-faint)' }}>
@@ -370,6 +348,119 @@ export function LibraryView() {
           )}
         </div>
       </div>
+    </div>
+  )
+}
+
+/** One thesis on the shelf — click opens it; a quiet × on hover asks once, then removes. */
+function ThesisRow({
+  title,
+  active,
+  onOpen,
+  onDelete,
+}: {
+  title: string
+  active: boolean
+  onOpen: () => void
+  onDelete: () => void
+}) {
+  const [hover, setHover] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+
+  if (confirming) {
+    return (
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 6,
+          padding: '8px 11px',
+          borderRadius: 7,
+          background: 'var(--paper)',
+          border: '1px solid rgba(42,37,30,.1)',
+        }}
+      >
+        <span style={{ font: '400 11.5px/1.5 var(--font-sans)', color: 'var(--ink-secondary)' }}>
+          Remove "{title}"? Its canvas and stitches go with it.
+        </span>
+        <div style={{ display: 'flex', gap: 12 }}>
+          <button
+            onClick={onDelete}
+            style={{ font: '500 11.5px var(--font-sans)', color: 'var(--accent)', background: 'none', border: 'none', padding: 0 }}
+          >
+            Remove
+          </button>
+          <button
+            onClick={() => setConfirming(false)}
+            style={{ font: '400 11.5px var(--font-sans)', color: 'var(--ink-tertiary)', background: 'none', border: 'none', padding: 0 }}
+          >
+            Keep
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+      style={{ display: 'flex', alignItems: 'center', borderRadius: 7 }}
+    >
+      <button
+        onClick={onOpen}
+        style={{
+          flex: 1,
+          minWidth: 0,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 8,
+          padding: '8px 11px',
+          borderRadius: 7,
+          background: 'none',
+          border: 'none',
+          textAlign: 'left',
+        }}
+      >
+        <span
+          style={{
+            width: 7,
+            height: 7,
+            borderRadius: 99,
+            background: active ? 'var(--accent)' : 'transparent',
+            border: active ? 'none' : '1px solid var(--ink-faint)',
+            flex: 'none',
+          }}
+        />
+        <span
+          style={{
+            font: '400 12.5px var(--font-sans)',
+            color: active ? 'var(--ink)' : 'var(--ink-secondary)',
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+          }}
+        >
+          {title}
+        </span>
+      </button>
+      <button
+        onClick={() => setConfirming(true)}
+        aria-label={`Remove ${title}`}
+        title="Remove this thesis"
+        style={{
+          flex: 'none',
+          width: 22,
+          background: 'none',
+          border: 'none',
+          padding: '0 6px 0 0',
+          font: '400 13px var(--font-sans)',
+          color: 'var(--ink-tertiary)',
+          visibility: hover ? 'visible' : 'hidden',
+        }}
+      >
+        ×
+      </button>
     </div>
   )
 }

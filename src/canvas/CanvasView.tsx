@@ -263,6 +263,24 @@ function CanvasInner() {
             <TopBarText onClick={() => setUI({ view: 'library' })}>Library</TopBarText>
             <ThemeToggle />
             <button
+              onClick={() => setUI({ overlay: 'help' })}
+              aria-label="Help"
+              title="Help (⌘/)"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                background: 'none',
+                border: 'none',
+                padding: 2,
+                font: '500 12.5px var(--font-serif)',
+                color: 'var(--ink-secondary)',
+                width: 18,
+              }}
+            >
+              ?
+            </button>
+            <button
               onClick={() => setUI({ overlay: 'settings' })}
               aria-label="Settings"
               title="Settings (⌘,)"

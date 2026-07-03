@@ -4,6 +4,7 @@ import { LibraryView } from './library/LibraryView'
 import { SearchPalette, useSearchShortcut } from './modals/SearchPalette'
 import { SettingsModal } from './modals/SettingsModal'
 import { ImportModal } from './modals/ImportModal'
+import { HelpModal } from './modals/HelpModal'
 import { Toast } from './components/Toast'
 import { useApp, setUI, getState } from './store'
 import { useEffect } from 'react'
@@ -12,13 +13,18 @@ export default function App() {
   const app = useApp()
   useSearchShortcut()
 
-  // ⌘, opens Settings from anywhere
+  // ⌘, opens Settings, ⌘/ opens Help — from anywhere
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === ',') {
         e.preventDefault()
         const { ui } = getState()
         setUI({ overlay: ui.overlay === 'settings' ? null : 'settings' })
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key === '/') {
+        e.preventDefault()
+        const { ui } = getState()
+        setUI({ overlay: ui.overlay === 'help' ? null : 'help' })
       }
     }
     window.addEventListener('keydown', onKey)
@@ -46,6 +52,7 @@ export default function App() {
       {app.ui.overlay === 'search' && <SearchPalette />}
       {app.ui.overlay === 'settings' && <SettingsModal />}
       {app.ui.overlay === 'import' && <ImportModal />}
+      {app.ui.overlay === 'help' && <HelpModal />}
       <Toast />
     </div>
   )

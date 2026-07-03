@@ -12,7 +12,7 @@ import type {
   Viewport,
 } from '../model/types'
 
-export type Overlay = 'search' | 'settings' | 'import' | 'export' | null
+export type Overlay = 'search' | 'settings' | 'import' | 'export' | 'help' | null
 export type Panel = 'spine' | 'review' | null
 export type View = 'canvas' | 'reader' | 'library'
 
