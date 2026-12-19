@@ -165,6 +165,9 @@ export function HelpModal() {
                 Footnotes, bibliography, and chapter order all fall out of those threads; you never manage them by
                 hand.
               </P>
+              <Sub>Coming back to a project</Sub>
+              <P>Choose <em>Continue</em> on the canvas or <em>Plan</em> in Manuscript. Leave a next step, return to your last section or reopen a PDF on the last page you read. Your next step stays in your project and its backups.</P>
+              <P>Choose <em>Write from passage</em> on a highlight to keep it beside a new section. Write in your own words, then choose <em>Cite</em> and select the sentence it supports.</P>
               <Sub>The canvas</Sub>
               <P>
                 The dotted field is your desk. Drag anything anywhere; scroll or pinch to zoom. Zoom far out and the
@@ -264,7 +267,7 @@ export function HelpModal() {
               <H>The Spine &amp; export</H>
               <P>
                 The Spine (the tab on the right edge) is your manuscript's running order. Every bound block appears
-                as a row; drag rows to reorder chapters without moving anything on the canvas. Footnotes renumber
+                as a row. Drag rows or use the arrows to reorder sections without moving anything on the canvas. Footnotes renumber
                 live as you do.
               </P>
               <Sub>Reserved slots</Sub>
@@ -291,16 +294,10 @@ export function HelpModal() {
               </P>
               <Sub>Working through it</Sub>
               <P>
-                Each note has a <em>show</em> that pans the canvas to the object in question. Dismiss what you
-                disagree with — dismissals hold until the canvas actually changes. Select a block first to review
-                just that block.
+                Open a prompt to check the passage or source. Select a block before running Review to focus on one section. Dismissals stay with your project while the prompt is unchanged.
               </P>
-              <Sub>A quiet extra</Sub>
-              <P>
-                If a local Ollama model is running on your machine, Review phrases its margin notes in fuller prose,
-                and Library search gains a semantic ear. Without it, everything still works — the notes are simply
-                more plainspoken.
-              </P>
+              <Sub>Local checks</Sub>
+              <P>Review checks links between your text and sources. You decide whether the evidence supports your claim. If you enable Ollama in Settings, a local model can rephrase prompts and help search your Library.</P>
             </>
           )}
 
@@ -309,8 +306,7 @@ export function HelpModal() {
               <H>Library &amp; theses</H>
               <P>
                 The Library (top right of the canvas) is your reading ledger — every source, its highlights,
-                stitches, and when you last opened it. Search covers titles, authors, and the text of your
-                highlights. Click a row to read.
+                stitches, and when you last opened it. Search titles, authors, years, DOIs, citation keys, notes or highlights. Open a result to read the matching passage. Choose <em>Edit</em> to correct source details across your project.
               </P>
               <Sub>More than one thesis</Sub>
               <P>

@@ -1,7 +1,9 @@
+import { Plan, Passage } from './Plan'
+import { addSection } from '../model/work'
 import { AddReference, WritingField } from './DraftTools'
 import { SavedIndicator } from '../canvas/SavedIndicator'
 import { useLayoutEffect, useRef, useState } from 'react'
-import { setState, setUI, useApp, newId } from '../store'
+import { setState, setUI, useApp } from '../store'
 import { footnoteNumbers, spineBlocks } from '../model/derive'
 import { editBlock } from '../model/edit'
 import { openReader } from '../reader/openReader'
@@ -20,6 +22,26 @@ export function Desk() {
     if (back.current) setUI({ returnToDesk: undefined })
     back.current = undefined
   }, [tab])
+  useLayoutEffect(() => {
+    const id = a.ui.draftTarget
+    if (!id) return
+    if (tab !== 'Manuscript' || reading) {
+      select('Manuscript')
+      read(false)
+      return
+    }
+    const node = Array.from(scroll.current?.querySelectorAll<HTMLElement>('.draft') || []).find(
+      (n) => n.dataset.draft === id,
+    )
+    const field = node?.querySelector<HTMLTextAreaElement>('[aria-label="Manuscript text"]')
+    if (field) {
+      field.focus({ preventScroll: true })
+      field.setSelectionRange(field.value.length, field.value.length)
+      node?.scrollIntoView({ block: 'start' })
+      field.scrollIntoView({ block: 'nearest' })
+    }
+    setUI({ draftTarget: undefined })
+  }, [a.ui.draftTarget, tab, reading])
   function evidence(sentence: string) {
     select('Evidence')
     search(sentence.trim())
@@ -132,9 +154,10 @@ export function Desk() {
           </button>
         </header>
         <nav>
-          {['Manuscript', 'Evidence', 'Defence'].map((t) => (
+          {['Plan', 'Manuscript', 'Evidence', 'Defence'].map((t) => (
             <button
               key={t}
+              aria-label={t}
               aria-pressed={tab === t}
               className={'tk-btn ' + (tab === t ? 'primary' : '')}
               onClick={() => {
@@ -142,7 +165,14 @@ export function Desk() {
                 search('')
               }}
             >
-              {t}
+              {t === 'Manuscript' ? (
+                <>
+                  <span className="on-phone">Draft</span>
+                  <span className="on-desktop">Manuscript</span>
+                </>
+              ) : (
+                t
+              )}
             </button>
           ))}
           <button className="tk-btn" onClick={() => setUI({ overlay: null, panel: 'spine' })}>
@@ -151,167 +181,182 @@ export function Desk() {
           </button>
         </nav>
         <div className="tk-scroll" ref={scroll}>
-          {linked.length > 0 && (
-            <section>
-              <h3>{linked.length} citation links to check</h3>
-              {linked.map(link)}
-            </section>
-          )}
-          {tab === 'Manuscript' && reading ? (
-            <article className="read-page">
-              {all.map((b) => (
-                <section key={b.id}>
-                  {b.spineIndex === null && <small>Loose note · excluded from export</small>}
-                  <h3>{b.kicker}</h3>
-                  <p>
-                    {b.sentences.map((s) => (
-                      <span key={s.id}>
-                        {s.text.trimEnd()}
+          {tab === 'Plan' ? (
+            <Plan
+              review={() => {
+                select('Evidence')
+                search('')
+              }}
+            />
+          ) : (
+            <>
+              {tab === 'Manuscript' && !reading && a.thesis.nextStep?.trim() && (
+                <button className="next-strip" onClick={() => select('Plan')}>
+                  <b>Next time</b>
+                  <span>{a.thesis.nextStep}</span> →
+                </button>
+              )}
+              {linked.length > 0 && (
+                <section>
+                  <h3>
+                    {linked.length} citation {linked.length === 1 ? 'link' : 'links'} to check
+                  </h3>
+                  {linked.map(link)}
+                </section>
+              )}
+              {tab === 'Manuscript' && reading ? (
+                <article className="read-page">
+                  {all.map((b) => (
+                    <section key={b.id}>
+                      {b.spineIndex === null && <small>Loose note · excluded from export</small>}
+                      <h3>{b.kicker}</h3>
+                      <p>
+                        {b.sentences.map((s) => (
+                          <span key={s.id}>
+                            {s.text.trimEnd()}
+                            {a.stitches
+                              .filter((st) => st.sentenceId === s.id)
+                              .map((st) => (
+                                <button
+                                  key={st.id}
+                                  className="read-cite"
+                                  aria-label={'Show evidence for ' + s.text}
+                                  onClick={() => evidence(s.text)}
+                                >
+                                  {numbers.get(st.id) ?? '↗'}
+                                </button>
+                              ))}
+                            {s.text.slice(s.text.trimEnd().length)}
+                          </span>
+                        ))}
+                      </p>
+                    </section>
+                  ))}
+                </article>
+              ) : tab === 'Manuscript' ? (
+                <>
+                  {all.length === 0 ? (
+                    <div className="start-draft">
+                      <h3>Begin your manuscript</h3>
+                      <p>
+                        Add a section to write your first paragraph. You can import papers and arrange them on the
+                        canvas at any time.
+                      </p>
+                    </div>
+                  ) : (
+                    <p className="on-desktop">
+                      Write in reading order. Loose notes are excluded from export. Choose Cite to link a sentence
+                      to a source.
+                    </p>
+                  )}
+                  {all.map((b) => (
+                    <div className="draft" key={b.id} data-draft={b.id}>
+                      {b.spineIndex === null && <small>LOOSE NOTE</small>}
+                      <WritingField
+                        className="section-title"
+                        aria-label="Heading"
+                        placeholder="Section heading"
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault()
+                            ;(e.currentTarget.nextElementSibling as HTMLElement)?.focus()
+                          }
+                        }}
+                        value={b.kicker}
+                        onChange={(e) => editBlock(b.id, b.sentences.map((t) => t.text).join(''), e.target.value)}
+                      />
+                      {b.passageId && <Passage block={b} />}
+                      <WritingField
+                        aria-label="Manuscript text"
+                        placeholder="Write your argument…"
+                        value={b.sentences.map((t) => t.text).join('')}
+                        onChange={(e) => editBlock(b.id, e.target.value, b.kicker)}
+                      />
+                      <div className="refs">
+                        <AddReference block={b} />
                         {a.stitches
-                          .filter((st) => st.sentenceId === s.id)
+                          .filter((x) => x.blockId === b.id)
                           .map((st) => (
                             <button
                               key={st.id}
-                              className="read-cite"
-                              aria-label={'Show evidence for ' + s.text}
-                              onClick={() => evidence(s.text)}
+                              onClick={() => {
+                                evidence(b.sentences.find((t) => t.id === st.sentenceId)?.text || '')
+                              }}
+                              className="tk-link"
                             >
-                              {numbers.get(st.id) ?? '↗'}
+                              {st.type} · {a.sources.find((s) => s.id === st.sourceId)?.authors}
                             </button>
                           ))}
-                        {s.text.slice(s.text.trimEnd().length)}
-                      </span>
-                    ))}
-                  </p>
-                </section>
-              ))}
-            </article>
-          ) : tab === 'Manuscript' ? (
-            <>
-              {all.length === 0 ? (
-                <div className="start-draft">
-                  <h3>Begin your manuscript</h3>
-                  <p>
-                    Add a section to write your first paragraph. You can import papers and arrange them on the
-                    canvas at any time.
-                  </p>
-                </div>
+                      </div>
+                    </div>
+                  ))}
+                  <button className="tk-btn" onClick={() => addSection()}>
+                    + Add section
+                  </button>
+                </>
               ) : (
-                <p className="on-desktop">
-                  Write in reading order. Loose notes are excluded from export. Choose Cite to link a sentence to a
-                  source.
-                </p>
+                <>
+                  <p>
+                    {total} of {sentences.length} passages have a citation. These links reflect your
+                    interpretation. Check the original sources.
+                  </p>
+                  <input
+                    className="tk-search"
+                    aria-label="Filter passages"
+                    placeholder="Find a passage"
+                    value={filter}
+                    onChange={(e) => search(e.target.value)}
+                  />
+                  {filter && (
+                    <button className="tk-link" onClick={() => search('')}>
+                      Show all passages
+                    </button>
+                  )}
+                  {!sentences.some((s) => s.text.toLowerCase().includes(filter.toLowerCase())) && (
+                    <p>
+                      {sentences.length
+                        ? 'No passages match your search.'
+                        : 'Start a section in your manuscript to see your sentences here.'}
+                    </p>
+                  )}
+                  {sentences
+                    .filter((s) => s.text.toLowerCase().includes(filter.toLowerCase()))
+                    .map((s) => (
+                      <article key={s.id} className="passage">
+                        <small>{s.block.kicker}</small>
+                        <h3>{s.text}</h3>
+                        {tab === 'Evidence' ? (
+                          <>
+                            {!s.links.length && (
+                              <>
+                                <p>No source linked</p>
+                                <AddReference block={s.block} sentenceId={s.id} />
+                              </>
+                            )}
+                            {s.links.filter((st) => !st.reviewText).map(link)}
+                          </>
+                        ) : (
+                          <details>
+                            <summary>
+                              {s.links.some((l) => l.type === 'contradicts')
+                                ? 'How do you reconcile the conflicting findings?'
+                                : !s.links.length
+                                  ? 'What evidence or original observation justifies this claim?'
+                                  : s.links.length === 1
+                                    ? 'How would this conclusion change if you excluded this source?'
+                                    : 'How independent are the sources for this claim?'}
+                            </summary>
+                            <p>
+                              Consider the study designs, scope and limitations. Which words in the claim would you
+                              qualify?
+                            </p>
+                            {s.links.map(link)}
+                          </details>
+                        )}
+                      </article>
+                    ))}
+                </>
               )}
-              {all.map((b) => (
-                <div className="draft" key={b.id}>
-                  {b.spineIndex === null && <small>LOOSE NOTE</small>}
-                  <WritingField
-                    className="section-title"
-                    aria-label="Heading"
-                    placeholder="Section heading"
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault()
-                        ;(e.currentTarget.nextElementSibling as HTMLElement)?.focus()
-                      }
-                    }}
-                    value={b.kicker}
-                    onChange={(e) => editBlock(b.id, b.sentences.map((t) => t.text).join(''), e.target.value)}
-                  />
-                  <WritingField
-                    aria-label="Manuscript text"
-                    placeholder="Write your argument…"
-                    value={b.sentences.map((t) => t.text).join('')}
-                    onChange={(e) => editBlock(b.id, e.target.value, b.kicker)}
-                  />
-                  <div className="refs">
-                    <AddReference block={b} />
-                    {a.stitches
-                      .filter((x) => x.blockId === b.id)
-                      .map((st) => (
-                        <button
-                          key={st.id}
-                          onClick={() => {
-                            evidence(b.sentences.find((t) => t.id === st.sentenceId)?.text || '')
-                          }}
-                          className="tk-link"
-                        >
-                          {st.type} · {a.sources.find((s) => s.id === st.sourceId)?.authors}
-                        </button>
-                      ))}
-                  </div>
-                </div>
-              ))}
-              <button
-                className="tk-btn"
-                onClick={() => {
-                  setState({
-                    blocks: [
-                      ...a.blocks,
-                      {
-                        id: newId('blk'),
-                        kicker: 'Section ' + (all.length + 1),
-                        width: 320,
-                        position: { x: 330, y: 150 + 210 * all.length },
-                        sentences: [{ text: '', id: newId('sent') }],
-                        spineIndex: 1 + Math.max(-1, ...a.blocks.map((b) => b.spineIndex ?? -1)),
-                      },
-                    ],
-                  })
-                  requestAnimationFrame(() =>
-                    scroll.current
-                      ?.querySelector<HTMLTextAreaElement>('.draft:last-of-type .section-title')
-                      ?.focus(),
-                  )
-                }}
-              >
-                + Add section
-              </button>
-            </>
-          ) : (
-            <>
-              <p>
-                {total} of {sentences.length} passages have a citation. These links reflect your interpretation.
-                Check the original sources.
-              </p>
-              <input
-                className="tk-search"
-                aria-label="Filter passages"
-                placeholder="Find a passage"
-                value={filter}
-                onChange={(e) => search(e.target.value)}
-              />
-              {sentences
-                .filter((s) => s.text.toLowerCase().includes(filter.toLowerCase()))
-                .map((s) => (
-                  <article key={s.id} className="passage">
-                    <small>{s.block.kicker}</small>
-                    <h3>{s.text}</h3>
-                    {tab === 'Evidence' ? (
-                      <>
-                        {!s.links.length && <p>No source linked</p>}
-                        {s.links.filter((st) => !st.reviewText).map(link)}
-                      </>
-                    ) : (
-                      <details>
-                        <summary>
-                          {s.links.some((l) => l.type === 'contradicts')
-                            ? 'How do you reconcile the conflicting findings?'
-                            : !s.links.length
-                              ? 'What evidence or original observation justifies this claim?'
-                              : s.links.length === 1
-                                ? 'How would this conclusion change if you excluded this source?'
-                                : 'How independent are the sources for this claim?'}
-                        </summary>
-                        <p>
-                          Consider the study designs, scope and limitations. Which words in the claim would you
-                          qualify?
-                        </p>
-                        {s.links.map(link)}
-                      </details>
-                    )}
-                  </article>
-                ))}
             </>
           )}
         </div>

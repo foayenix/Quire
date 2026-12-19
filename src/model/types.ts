@@ -22,6 +22,9 @@ export interface Thesis {
   viewport: Viewport
   lastSavedAt: number | null
   onboarded: boolean
+  nextStep?: string
+  dismissedPrompts?: string[]
+  lastBlock?: string
   createdAt?: number
   /** Canvas pane settings */
   canvasSnap?: boolean
@@ -47,6 +50,7 @@ export interface Source {
   position: XY
   region?: string
   lastOpenedAt?: number
+  lastPage?: number
   unread?: boolean
 }
 
@@ -69,6 +73,7 @@ export interface Block {
   id: string
   /** Kicker label, e.g. "3.2 — Situated knowledge" */
   kicker: string
+  passageId?: string
   sentences: Sentence[]
   position: XY
   width: number
@@ -116,5 +121,6 @@ export interface ReviewFinding {
   quote?: string
   observation: string
   pillLabel?: string
+  context?: string
   dismissed: boolean
 }

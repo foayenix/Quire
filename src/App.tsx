@@ -67,7 +67,6 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  // dark mode is scoped to Canvas + Reader; overlays map to the surface they sit over
   const overlay = app.ui.overlay ?? (app.ui.onboardingStep === 1 ? 'welcome' : null)
   const names = {
     welcome: 'Welcome to Tokasi',
@@ -79,7 +78,7 @@ export default function App() {
     import: 'New source',
     export: 'Export',
   }
-  const dark = app.ui.dark && app.ui.view !== 'library'
+  const dark = app.ui.dark
 
   // quiet while the saved thesis unfolds from IndexedDB
   if (app.ui.startupError)

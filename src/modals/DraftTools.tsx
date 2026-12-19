@@ -26,12 +26,15 @@ export function WritingField(props: ComponentProps<'textarea'>) {
   return <textarea rows={1} {...props} ref={ref} />
 }
 
-export function AddReference({ block }: { block: Block }) {
+export function AddReference({ block, sentenceId }: { block: Block; sentenceId?: string }) {
   const a = useApp()
   const [open, show] = useState(false)
-  const [claim, pick] = useState('')
-  const [source, choose] = useState('')
-  const [highlight, mark] = useState('')
+  const pending = a.highlights.find(
+    (h) => h.id === block.passageId && !a.stitches.some((x) => x.blockId === block.id && x.highlightId === h.id),
+  )
+  const [claim, pick] = useState(sentenceId || '')
+  const [source, choose] = useState(pending?.sourceId || '')
+  const [highlight, mark] = useState(pending?.id || '')
   const claims = block.sentences.filter((s) => s.text.trim())
   const selected = claims.find((s) => s.id === claim) ?? claims[0]
   const src = a.sources.find((s) => s.id === source) ?? a.sources[0]
@@ -97,6 +100,11 @@ export function AddReference({ block }: { block: Block }) {
             disabled={existing}
             onClick={() => {
               setState((s) => ({
+                thesis: { ...s.thesis, lastBlock: block.id },
+                blocks:
+                  highlight === block.passageId
+                    ? s.blocks.map((b) => (b.id === block.id ? { ...b, passageId: undefined } : b))
+                    : s.blocks,
                 stitches: [
                   ...s.stitches,
                   {

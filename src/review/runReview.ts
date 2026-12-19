@@ -1,4 +1,4 @@
-import { getState, setUI, type AppState } from '../store'
+import { getState, setState, setUI, type AppState } from '../store'
 import type { ReviewFinding } from '../model/types'
 import { footnoteNumbers, highlightCount } from '../model/derive'
 import { ollamaAvailableModel, ollamaGenerate } from './ollama'
@@ -12,13 +12,12 @@ import { ollamaAvailableModel, ollamaGenerate } from './ollama'
 
 export type ReviewScope = { kind: 'all' } | { kind: 'block'; blockId: string }
 
-/** Fingerprint of the graph — dismissed notes stay away until this changes. */
-export function reviewFingerprint(s: AppState): string {
-  return [
-    s.stitches.map((st) => `${st.id}:${st.type}:${st.blockId}:${st.sentenceId}`).join('|'),
-    s.blocks.map((b) => `${b.id}:${b.spineIndex}:${JSON.stringify(b.sentences)}`).join('|'),
-    s.highlights.length,
-  ].join('§')
+// Avoid retaining copies of discarded prose in project metadata.
+function promptKey(f: ReviewFinding) {
+  const value = JSON.stringify([f.title, f.quote, f.observation])
+  let code = 0
+  for (let i = 0; i < value.length; i++) code = (Math.imul(31, code) + value.charCodeAt(i)) | 0
+  return f.id + '-' + code
 }
 
 function blockShort(kicker: string): string {
@@ -30,24 +29,38 @@ function deriveFindings(s: AppState, scope: ReviewScope): ReviewFinding[] {
   const findings: ReviewFinding[] = []
   const inScope = (blockId: string) => scope.kind === 'all' || scope.blockId === blockId
 
-  // --- Claims without support ---
+  for (const st of s.stitches) {
+    if (!st.reviewText || !inScope(st.blockId)) continue
+    const block = s.blocks.find((b) => b.id === st.blockId)
+    if (!block) continue
+    findings.push({
+      id: 'edited-' + st.id,
+      category: 'Edited citations',
+      objectId: block.id,
+      objectKind: 'block',
+      title: blockShort(block.kicker),
+      quote: st.reviewText,
+      observation:
+        'The original sentence changed. Check the source and confirm or move the citation before exporting.',
+      dismissed: false,
+    })
+  }
+
+  // --- Citation checks ---
   for (const block of s.blocks) {
-    if (block.reserved || !inScope(block.id) || !block.sentences.some(t=>t.text.trim())) continue
+    if (block.reserved || !inScope(block.id) || !block.sentences.some((t) => t.text.trim())) continue
     const blockStitches = s.stitches.filter((st) => st.blockId === block.id)
     if (blockStitches.length === 0 && block.sentences.length > 0) {
       const longest = [...block.sentences].sort((a, b) => b.text.length - a.text.length)[0]
       findings.push({
         id: `claim-none-${block.id}`,
-        category: 'Claims without support',
+        category: 'Citation checks',
         objectId: block.id,
         objectKind: 'block',
         title: blockShort(block.kicker),
         quote: `“…${longest.text.trim().replace(/^[,;—\s]+|[.,;\s]+$/g, '')}…”`,
-        observation:
-          block.spineIndex === null
-            ? 'If this stays, it will need a source — or mark it as your own fieldnote.'
-            : 'No stitch anywhere in this block; every claim here stands alone.',
-        pillLabel: 'claim without a stitch',
+        observation: 'This section has no linked source. Is it your observation, or would a reader need evidence?',
+        pillLabel: 'check citation',
         dismissed: false,
       })
       continue
@@ -55,16 +68,17 @@ function deriveFindings(s: AppState, scope: ReviewScope): ReviewFinding[] {
     // a block that closes on a substantial claim with no stitch behind it
     const stitched = new Set(blockStitches.map((st) => st.sentenceId))
     const substantive = block.sentences.filter((x) => x.text.trim().length > 3)
-    for(const candidate of substantive.filter(t=>!stitched.has(t.id)&&t.text.trim().length>40)){
+    for (const candidate of substantive.filter((t) => !stitched.has(t.id) && t.text.trim().length > 40)) {
       const nearby = s.sources.filter(
         (src) =>
+          block.region &&
           src.region === block.region &&
           highlightCount(s, src.id) > 0 &&
           !s.stitches.some((st) => st.sourceId === src.id),
       )
       findings.push({
         id: `claim-sent-${block.id}-${candidate.id}`,
-        category: 'Claims without support',
+        category: 'Citation checks',
         objectId: block.id,
         objectKind: 'block',
         title: blockShort(block.kicker),
@@ -72,7 +86,7 @@ function deriveFindings(s: AppState, scope: ReviewScope): ReviewFinding[] {
         observation: nearby.length
           ? `Check whether this passage needs a citation. ${nearby[0].authors} is on your canvas, ${highlightCount(s, nearby[0].id)} highlights unspent.`
           : 'Check whether this passage needs a citation.',
-        pillLabel: 'claim without a stitch',
+        pillLabel: 'check citation',
         dismissed: false,
       })
     }
@@ -89,7 +103,7 @@ function deriveFindings(s: AppState, scope: ReviewScope): ReviewFinding[] {
     if (highlightCount(s, source.id) === 0) continue
     findings.push({
       id: `claim-float-${st.id}`,
-      category: 'Claims without support',
+      category: 'Citation checks',
       objectId: block.id,
       objectKind: 'block',
       title: blockShort(block.kicker),
@@ -100,7 +114,7 @@ function deriveFindings(s: AppState, scope: ReviewScope): ReviewFinding[] {
 
   // --- Leaning on one voice (per region) ---
   if (scope.kind === 'all') {
-    for (const region of [...s.regions,{id:undefined,label:'Unfiled blocks'}]) {
+    for (const region of [...s.regions, { id: undefined, label: 'Unfiled blocks' }]) {
       if (region.id === 'unsorted') continue
       const regionBlocks = new Set(s.blocks.filter((b) => b.region === region.id).map((b) => b.id))
       const regionStitches = s.stitches.filter((st) => regionBlocks.has(st.blockId))
@@ -121,7 +135,16 @@ function deriveFindings(s: AppState, scope: ReviewScope): ReviewFinding[] {
         objectId: topId,
         objectKind: 'source',
         title: `${region.label.split(' · ')[0]} · ${top.authors.split(/,|&/)[0].trim()} ${top.year}`,
-        observation: `${topN} of the ${region.label.split(' · ')[0].toLowerCase()}'s ${regionStitches.length} stitches lead to one paper.${others.length ? ` ${others.map((o) => o.authors.split(/,|&/)[0].trim()).slice(0, 2).join(' and ')} ${others.length > 1 ? 'are' : 'is'} on the canvas with ${otherHl} highlights ${others.length > 1 ? 'between them' : 'waiting'}.` : ''}`,
+        observation: `${topN} of the ${region.label.split(' · ')[0].toLowerCase()}'s ${regionStitches.length} stitches lead to one paper.${
+          others.length
+            ? ` ${others
+                .map((o) => o.authors.split(/,|&/)[0].trim())
+                .slice(0, 2)
+                .join(
+                  ' and ',
+                )} ${others.length > 1 ? 'are' : 'is'} on the canvas with ${otherHl} highlights ${others.length > 1 ? 'between them' : 'waiting'}.`
+            : ''
+        }`,
         pillLabel: `${topN} of ${regionStitches.length} stitches lead here`,
         dismissed: false,
       })
@@ -154,41 +177,48 @@ async function narrate(model: string, f: ReviewFinding): Promise<string> {
   const prompt = `You are a careful, kind doctoral supervisor writing one-sentence margin notes. Rewrite the following observation about a thesis draft as a single calm sentence (max 25 words). No exclamation marks, no praise, no preamble — just the note.\n\nObject: ${f.title}\n${f.quote ? `Quoted claim: ${f.quote}\n` : ''}Observation: ${f.observation}\n\nNote:`
   const out = await ollamaGenerate(model, prompt)
   if (!out) return f.observation
-  const line = out.split('\n')[0].trim().replace(/^["“]|["”]$/g, '')
+  const line = out
+    .split('\n')[0]
+    .trim()
+    .replace(/^["“]|["”]$/g, '')
   return line.length > 10 && line.length < 220 ? line : f.observation
 }
 
 export async function runReview(scope: ReviewScope = { kind: 'all' }) {
   const s = getState()
-  const fingerprint = reviewFingerprint(s)
-  const previous = s.ui.findings
+  const dismissed = new Set(s.thesis.dismissedPrompts)
 
   setUI({ panel: 'review', reviewBusy: true })
 
   let findings = deriveFindings(s, scope)
-  // dismissed notes don't return unless the canvas changed
-  if (s.ui.reviewFingerprint === fingerprint) {
-    const dismissed = new Set(previous.filter((f) => f.dismissed).map((f) => f.id))
-    findings = findings.map((f) => (dismissed.has(f.id) ? { ...f, dismissed: true } : f))
-  }
+  findings = findings.map((f) => {
+    const context = promptKey(f)
+    return { ...f, context, dismissed: dismissed.has(context) }
+  })
 
   const model = await ollamaAvailableModel()
   if (model) {
     const narrated = await Promise.all(
-      findings.map(async (f) => ({ ...f, observation: await narrate(model, f) })),
+      findings.map(async (f) =>
+        f.dismissed || f.category === 'Edited citations' ? f : { ...f, observation: await narrate(model, f) },
+      ),
     )
     findings = narrated
   }
 
-  if(getState().thesis.id!==s.thesis.id)return
+  if (getState().thesis.id !== s.thesis.id) return
   setUI({
     findings,
     reviewBusy: false,
-    reviewOllamaDown: !model,
-    reviewFingerprint: fingerprint,
   })
 }
 
 export function dismissFinding(id: string) {
+  const s = getState()
+  const context = s.ui.findings.find((f) => f.id === id)?.context
+  if (!context) return
+  setState({
+    thesis: { ...s.thesis, dismissedPrompts: [...(s.thesis.dismissedPrompts || []), context].slice(-200) },
+  })
   setUI((u) => ({ findings: u.findings.map((f) => (f.id === id ? { ...f, dismissed: true } : f)) }))
 }

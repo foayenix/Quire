@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useApp, setState, setUI, getState } from '../store'
 import type { CitationStyle } from '../model/types'
 import {
-  blockWordCount,
+  footnoteNumbers,spineBlocks,blockWordCount,
   citedSources,
   spineRows,
   totalWords,
@@ -20,7 +20,13 @@ export function SpinePanel() {
   const [overIdx, setOverIdx] = useState<number | null>(null)
   const [exportOpen, setExportOpen] = useState(false)
 
-  const stitchTotal = app.stitches.length
+  const stitchTotal = footnoteNumbers(app).size
+  const included=spineBlocks(app).filter(b=>!b.reserved)
+  const move=(index:number,delta:number)=>{
+    const a=included[index],b=included[index+delta]
+    if(!a||!b)return
+    setState(s=>({blocks:s.blocks.map(x=>x.id===a.id?{...x,spineIndex:b.spineIndex}:x.id===b.id?{...x,spineIndex:a.spineIndex}:x)}))
+  }
   const worksCited = useMemo(() => citedSources(app).length, [app.stitches, app.blocks, app.sources])
 
   const onDrop = () => {
@@ -83,8 +89,7 @@ export function SpinePanel() {
           </button>
         </div>
         <div style={{ font: '400 12px/1.55 var(--font-sans)', color: 'var(--ink-secondary)', marginTop: 6 }}>
-          The argument in reading order. Drag to reorder — the canvas doesn't move; only the thread through it
-          does.
+          Drag or use the arrows to change the manuscript order. Cards stay in place on your canvas.
         </div>
       </div>
 
@@ -115,7 +120,13 @@ export function SpinePanel() {
                 {row.groupLabel}
               </div>
             )}
+            <div className="order-controls">
+            {!row.loose&&!row.block.reserved&&included.length>1&&[-1,1].map(delta=>{
+              const i=included.findIndex(b=>b.id===row.block.id)
+              return <button key={delta} className="tk-btn" aria-label={'Move '+row.block.kicker+(delta<0?' up':' down')} disabled={!included[i+delta]} onClick={()=>move(i,delta)}>{delta<0?'↑':'↓'}</button>
+            })}
             {!row.block.reserved&&<button className="tk-link" onClick={()=>setState(a=>({blocks:a.blocks.map(b=>b.id===row.block.id?{...b,spineIndex:row.loose?1+Math.max(-1,...a.blocks.map(x=>x.spineIndex??-1)):null}:b)}))}>{row.loose?'Include in manuscript':'Move to loose notes'}</button>}
+            </div>
             <SpineRowView
               row={row}
               selected={app.ui.selection?.kind === 'block' && app.ui.selection.id === row.block.id}

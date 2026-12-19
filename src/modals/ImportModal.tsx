@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useApp, setUI, setState, getState, newId, type ImportDraft } from '../store'
 import { FoldedPageGlyph } from '../components/glyphs'
+import {freeSpot} from '../model/work'
 import { parsePdf } from '../pdf/parsePdf'
 import { getDB } from '../db'
 
@@ -98,14 +99,16 @@ export function ImportModal() {
   const addToCanvas = () => {
     if (!draft || draft.reading) return
     const s = getState()
-    const pos = draft.dropPosition ?? { x: (innerWidth*0.25-s.thesis.viewport.x)/s.thesis.viewport.zoom-90, y: (innerHeight*0.4-s.thesis.viewport.y)/s.thesis.viewport.zoom }
+    const v=s.thesis.viewport
+    const pos = draft.dropPosition ?? freeSpot(s,{ x: (Math.max(120,innerWidth*0.25)-v.x)/v.zoom-100, y: (innerHeight*0.34-v.y)/v.zoom },200,130)
+    const sourceId=newId('src')
     const regionLabel = nearestRegionLabel()
     const region = s.regions.find((r) => r.label.startsWith(regionLabel ?? '§'))?.id
     setState({
       sources: [
         ...s.sources,
         {
-          id: newId('src'),
+          id: sourceId,
           title: draft.title,
           authors: draft.authors,
           year: draft.year,
@@ -122,6 +125,8 @@ export function ImportModal() {
     })
     pendingFileId = null
     close()
+    if(s.ui.view==='canvas' && (pos.y*v.zoom+v.y>innerHeight-175||pos.x*v.zoom+v.x<0))setUI({focusObjectId:sourceId})
+    setUI({toast:innerWidth<=720?'Paper added. Open it from Library.':'Paper added. Double-click the card to start reading.'})
   }
 
   if (!draft) {

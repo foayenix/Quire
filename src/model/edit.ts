@@ -51,7 +51,18 @@ export function editBlock(
       reviewText: previous?.trim() === sentences.find((s) => s.id === to.id)?.text.trim() ? undefined : previous,
     }
   })
-  if (cite)
+  const target = cite ? sentences[sentenceAtOffset(sentences, cite.offset)].id : undefined
+  if (
+    cite &&
+    target &&
+    !stitches.some(
+      (st) =>
+        st.blockId === id &&
+        st.sentenceId === target &&
+        st.sourceId === cite.sourceId &&
+        st.highlightId === cite.highlightId,
+    )
+  )
     stitches.push({
       id: newId('st'),
       createdAt: Date.now(),
@@ -59,9 +70,10 @@ export function editBlock(
       blockId: id,
       sourceId: cite.sourceId,
       highlightId: cite.highlightId,
-      sentenceId: sentences[sentenceAtOffset(sentences, cite.offset)].id,
+      sentenceId: target,
     })
   setState({
+    thesis: { ...state.thesis, lastBlock: id },
     blocks: state.blocks.map((b) => (b === block ? { ...b, sentences, kicker, wordCount: undefined } : b)),
     stitches,
   })

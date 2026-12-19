@@ -7,3 +7,5 @@ From the repository root use Python 3.11+ in a virtual environment. Install Play
 - Run `python tests/recovery.py` to exercise interrupted saves and the older v2 database upgrade.
 
 - Run `python tests/interface.py` after the production build to check the standalone demo, six responsive widths, keyboard and touch interaction, reading and citing on phones, persistence and dialog focus.
+- Run `python tests/continuity.py` for the PDF-to-manuscript journey, page and note recovery, search, and small-screen navigation.
+- Run `python tests/writing.py` for paragraph breaks, keyboard-accessible section ordering and review dismissals across restarts.

@@ -211,7 +211,7 @@ export const WritingBlockNode = memo(function WritingBlockNode({ id, selected }:
           marginTop: 8,
         }}
       >
-        {blockWordCount(block)} words{loose ? ' · loose' : ''}
+        {blockWordCount(block)} {blockWordCount(block)===1?'word':'words'}{loose ? ' · loose' : ''}
       </div>
     </div>
   )

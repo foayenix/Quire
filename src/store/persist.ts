@@ -12,10 +12,23 @@ let queue: Promise<void> = Promise.resolve()
 let requested = ''
 const ACTIVE_KEY = 'activeThesisId'
 
+let prior: unknown[] = []
+let cached = ''
 function fingerprint(): string {
   const s = getState()
+  const refs = [s.thesis, s.sources, s.highlights, s.blocks, s.stitches, s.regions, s.quoteCards]
+  if (refs.every((x, i) => x === prior[i])) return cached
+  prior = refs
   const { lastSavedAt: _saved, ...thesisRest } = s.thesis
-  return JSON.stringify([thesisRest, s.sources, s.highlights, s.blocks, s.stitches, s.regions, s.quoteCards])
+  return (cached = JSON.stringify([
+    thesisRest,
+    s.sources,
+    s.highlights,
+    s.blocks,
+    s.stitches,
+    s.regions,
+    s.quoteCards,
+  ]))
 }
 
 let lastSaved = ''
@@ -121,6 +134,10 @@ function freshUI(thesis: Thesis) {
     view: 'canvas' as const,
     onboardingStep: null,
     returnToDesk: undefined,
+    readerOrigin: undefined,
+    libraryQuery: undefined,
+    draftTarget: undefined,
+    focusMode: false,
     readerSourceId: null,
     savedViewport: null,
     activeTool: null,
@@ -135,7 +152,6 @@ function freshUI(thesis: Thesis) {
     readerHighlightId: null,
     findings: [],
     reviewBusy: false,
-    reviewFingerprint: null,
     importDraft: null,
   })
 }

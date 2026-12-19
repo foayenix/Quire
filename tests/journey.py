@@ -18,8 +18,13 @@ try:
  click(p,'Highlight')
  p.locator('textarea').fill('Important for review')
  click(p,'← Canvas')
+ click(p,'Library')
+ p.get_by_role('button',name='Edit details for Evidence Across Studies').click()
+ p.get_by_label('Title',exact=True).fill('Corrected field study')
+ click(p,'Save details')
+ p.get_by_role('button',name='Back to canvas').click()
  click(p,'Add block')
- ed=p.locator('[contenteditable=true]')
+ ed=p.get_by_label('Block text')
  ed.wait_for()
  p.wait_for_timeout(120)
  ed.fill('The study included three sites.')
@@ -42,6 +47,8 @@ try:
  assert 'p. 2' in ui(p)
  snap(p,'evidence')
  print('reanchored',ui(p)[-350:])
+ click(p,'Plan')
+ p.locator('#next-session').fill('PRIVATE PLAN 2020')
  click(p,'Spine & export')
  for fmt in ['Chicago','APA','MLA']:
   click(p,'Export…')
@@ -52,6 +59,8 @@ try:
   doc=zipfile.ZipFile(dl.value.path())
   xml=doc.read('word/document.xml').decode()
   assert 'three locations' in xml
+  assert 'corrected field study' in xml.lower()
+  assert 'PRIVATE PLAN' not in xml
   print(fmt,' '.join(re.sub('<[^>]+>', ' ',xml).split()),'fn',xml.count('<w:footnoteReference'))
  click(p,'Close ✕')
  click(p,'Backups')
@@ -70,6 +79,9 @@ try:
  p.wait_for_timeout(500)
  print('restored',p.locator('.q-title-input').input_value())
  assert 'restored' in p.locator('.q-title-input').input_value()
+ click(p,'Continue')
+ assert p.locator('#next-session').input_value()=='PRIVATE PLAN 2020'
+ click(p.locator('.writing-desk'),'Close')
  p.context.set_offline(True)
  p.reload()
  p.locator('.q-source-card').first.dblclick()

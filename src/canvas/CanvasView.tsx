@@ -11,6 +11,7 @@ import {
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import { useApp, setState, setUI, getState, newId, type AppState } from '../store'
+import {freeSpot,showPlan} from '../model/work'
 import { TopBar, TopBarText } from '../components/TopBar'
 import { Toolbar } from './Toolbar'
 import { EmptyState } from './EmptyState'
@@ -121,7 +122,7 @@ function CanvasInner() {
           id,
           kicker: 'Untitled block',
           sentences: [{ id: newId('sent'), text: '' }],
-          position: { x: center.x - 160, y: center.y - 60 + (s.blocks.length%4)*70 },
+          position:freeSpot(s,{x:center.x-160,y:center.y-60},320,190),
           width: 320,
           spineIndex: 1+Math.max(-1,...s.blocks.map(b=>b.spineIndex??-1)),
         },
@@ -168,6 +169,7 @@ function CanvasInner() {
         nodes={nodesMemo}
         edges={[]}
         nodeTypes={nodeTypes}
+        deleteKeyCode={null}
         onNodesChange={onNodesChange}
         onNodeDragStop={onNodeDragStop}
         onSelectionChange={onSelectionChange}
@@ -261,6 +263,7 @@ function CanvasInner() {
         onTitleChange={(title) => setState((s) => ({ thesis: { ...s.thesis, title } }))}
         right={
           <>
+            <button className="plan-open" onClick={showPlan} title={app.thesis.nextStep||'Continue reading and writing'}><svg aria-hidden="true" width="14" height="17" viewBox="0 0 14 17"><path d="M2 1h10v14l-5-3.6L2 15Z" fill={app.thesis.nextStep?'currentColor':'none'} stroke="currentColor" strokeWidth="1.5"/></svg>Continue</button>
             <TopBarText onClick={()=>setUI({overlay:'desk'})}>Manuscript{app.stitches.some(x=>x.reviewText)?' •':''}</TopBarText>
             <TopBarText onClick={()=>setUI({overlay:'vault'})}>Backups</TopBarText>
             <TopBarText onClick={() => setUI({ view: 'library' })}>Library</TopBarText>

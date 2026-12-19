@@ -3,6 +3,7 @@ import { useApp, setState, setUI, getState, newId } from '../store'
 import type { Highlight, Stitch } from '../model/types'
 import { ChevronLeftIcon, StitchGlyph } from '../components/glyphs'
 import { ThemeToggle } from '../components/ThemeToggle'
+import {addSection,freeSpot} from '../model/work'
 import { closeReader } from './openReader'
 import { sampleReaderContent, type ReaderContent } from './sampleText'
 
@@ -43,7 +44,7 @@ export function ReaderView() {
 
   // mark source as read
   useEffect(() => {
-    if (!source || (!source.unread && source.lastOpenedAt)) return
+    if (!source) return
     setState({
       sources: getState().sources.map((s) =>
         s.id === source.id ? { ...s, unread: false, lastOpenedAt: Date.now() } : s,
@@ -161,7 +162,7 @@ export function ReaderView() {
             }}
           >
             <ChevronLeftIcon color="var(--ink-secondary)" />
-            <span>{app.ui.returnToDesk?'Manuscript':'Canvas'}</span>
+            <span>{app.ui.returnToDesk?app.ui.returnToDesk.tab==='Plan'?'Plan':'Manuscript':app.ui.readerOrigin?'Library':'Canvas'}</span>
           </button>
           <span style={{ width: 1, height: 16, background: 'var(--border)' }} />
           <span style={{ font: '500 15px var(--font-serif)', color: 'var(--ink)' }}>{source.title}</span>
@@ -751,17 +752,20 @@ function HighlightChip({
               e.stopPropagation()
               const s = getState()
               const src = s.sources.find((x) => x.id === highlight.sourceId)
+              const existing=s.quoteCards.find(x=>x.highlightId===highlight.id)
+              const id=existing?.id||newId('qc')
+              if(!existing)
               setState({
                 quoteCards: [
                   ...s.quoteCards,
                   {
-                    id: newId('qc'),
+                    id,
                     highlightId: highlight.id,
-                    position: { x: (src?.position.x ?? 0) + 230, y: (src?.position.y ?? 0) + 30 },
+                    position:freeSpot(s,{ x: (src?.position.x ?? 0) + 230, y: (src?.position.y ?? 0) + 30 },230,150),
                   },
                 ],
               })
-              setUI({ view: 'canvas', readerSourceId: null })
+              setUI({ view: 'canvas', readerSourceId: null, readerHighlightId:null, readerOrigin:undefined, returnToDesk:undefined,focusObjectId:id })
             }}
             style={{
               font: '500 12.5px var(--font-sans)',
@@ -777,6 +781,7 @@ function HighlightChip({
           <span style={{ font: '400 12.5px var(--font-sans)', color: 'var(--ink-secondary)' }}>not stitched</span>
         )}
       </div>
+      {selected&&<button className="tk-btn" style={{marginTop:10}} onClick={e=>{e.stopPropagation();addSection(highlight.id)}}>Write from passage</button>}
     </div>
   )
 }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { SourceDetails } from './SourceDetails'
 import { useApp, setUI, getState } from '../store'
-import type { Source } from '../model/types'
+import type { Source, Highlight } from '../model/types'
 import { highlightCount, sourceStitchCount } from '../model/derive'
 import { LogoMarkSmall, SearchIcon } from '../components/glyphs'
 import { openReader } from '../reader/openReader'
@@ -42,7 +43,19 @@ function cosine(a: number[], b: number[]): number {
 /** The Library — a reading ledger, not a file manager. Frame #3e. */
 export function LibraryView() {
   const app = useApp()
-  const [query, setQuery] = useState('')
+  const [details, edit] = useState<Source>()
+  const query = app.ui.libraryQuery || ''
+  const setQuery = (libraryQuery: string) => setUI({ libraryQuery })
+  const q = query.trim().toLowerCase()
+  const matches = useMemo(() => {
+    const map = new Map<string, Highlight>()
+    if (q)
+      for (const h of app.highlights) {
+        if (h.note?.toLowerCase().includes(q) || (!map.has(h.sourceId) && h.text.toLowerCase().includes(q)))
+          map.set(h.sourceId, h)
+      }
+    return map
+  }, [q, app.highlights])
   const [filter, setFilter] = useState<Filter>('all')
   const [sort, setSort] = useState<Sort>('opened')
   const [semanticRank, setSemanticRank] = useState<Map<string, number> | null>(null)
@@ -53,7 +66,7 @@ export function LibraryView() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
       const { ui } = getState()
-      if (ui.overlay) return
+      if (ui.overlay || document.querySelector('.source-details[open]')) return
       setUI({ view: 'canvas' })
     }
     window.addEventListener('keydown', onKey)
@@ -115,11 +128,13 @@ export function LibraryView() {
         s.title.toLowerCase().includes(q) ||
         s.authors.toLowerCase().includes(q) ||
         s.citationKey.toLowerCase().includes(q) ||
-        app.highlights.some((h) => h.sourceId === s.id && h.text.toLowerCase().includes(q))
+        String(s.year).includes(q) ||
+        s.doi?.toLowerCase().includes(q) ||
+        matches.has(s.id)
       list = list.filter((s) => keyword(s) || (semanticRank?.get(s.id) ?? 0) > 0.55)
     }
     const cmp: Record<Sort, (a: Source, b: Source) => number> = {
-      opened: (a, b) => (b.lastOpenedAt ?? Infinity * 0) - (a.lastOpenedAt ?? 0) || Number(!!a.unread) - Number(!!b.unread),
+      opened: (a, b) => (b.lastOpenedAt ?? 0) - (a.lastOpenedAt ?? 0) || Number(!!a.unread) - Number(!!b.unread),
       highlights: (a, b) => highlightCount(app, b.id) - highlightCount(app, a.id),
       stitches: (a, b) => sourceStitchCount(app, b.id) - sourceStitchCount(app, a.id),
       title: (a, b) => a.title.localeCompare(b.title),
@@ -136,6 +151,7 @@ export function LibraryView() {
     return (
       <button
         key={key}
+        aria-pressed={active}
         onClick={() => setFilter(key)}
         style={{
           display: 'flex',
@@ -149,10 +165,20 @@ export function LibraryView() {
           width: '100%',
         }}
       >
-        <span style={{ font: `${active ? 500 : 400} 12.5px var(--font-sans)`, color: active ? 'var(--ink)' : 'var(--ink-secondary)' }}>
+        <span
+          style={{
+            font: `${active ? 500 : 400} 12.5px var(--font-sans)`,
+            color: active ? 'var(--ink)' : 'var(--ink-secondary)',
+          }}
+        >
           {label}
         </span>
-        <span style={{ font: '400 11px var(--font-mono)', color: active ? 'var(--ink-tertiary)' : 'var(--ink-faint)' }}>
+        <span
+          style={{
+            font: '400 11px var(--font-mono)',
+            color: active ? 'var(--ink-secondary)' : 'var(--ink-secondary)',
+          }}
+        >
           {counts[key]}
         </span>
       </button>
@@ -160,7 +186,10 @@ export function LibraryView() {
   }
 
   return (
-    <div className="tk-library" style={{ position: 'relative', height: '100%', background: 'var(--field)', overflow: 'hidden' }}>
+    <div
+      className="tk-library"
+      style={{ position: 'relative', height: '100%', background: 'var(--field)', overflow: 'hidden' }}
+    >
       {/* top bar */}
       <div
         style={{
@@ -179,8 +208,16 @@ export function LibraryView() {
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <button
-            aria-label="Back to canvas" onClick={() => setUI({ view: 'canvas' })}
-            style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'none', border: 'none', padding: 0 }}
+            aria-label="Back to canvas"
+            onClick={() => setUI({ view: 'canvas' })}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 10,
+              background: 'none',
+              border: 'none',
+              padding: 0,
+            }}
           >
             <LogoMarkSmall />
             <span style={{ font: '500 17px var(--font-serif)', color: 'var(--ink)' }}>Tokasi</span>
@@ -192,13 +229,23 @@ export function LibraryView() {
           <button
             onClick={() => setUI({ overlay: 'help' })}
             title="Help (⌘/)"
-            style={{ font: '400 12.5px var(--font-sans)', color: 'var(--ink-secondary)', background: 'none', border: 'none' }}
+            style={{
+              font: '400 12.5px var(--font-sans)',
+              color: 'var(--ink-secondary)',
+              background: 'none',
+              border: 'none',
+            }}
           >
             Help
           </button>
           <button
             onClick={() => void createThesis()}
-            style={{ font: '400 12.5px var(--font-sans)', color: 'var(--ink-secondary)', background: 'none', border: 'none' }}
+            style={{
+              font: '400 12.5px var(--font-sans)',
+              color: 'var(--ink-secondary)',
+              background: 'none',
+              border: 'none',
+            }}
           >
             New thesis
           </button>
@@ -225,6 +272,7 @@ export function LibraryView() {
           style={{
             flex: 'none',
             width: 270,
+            overflowY: 'auto',
             padding: '30px 26px',
             borderRight: '1px solid var(--border-hairline)',
             display: 'flex',
@@ -244,8 +292,10 @@ export function LibraryView() {
               marginBottom: 16,
             }}
           >
-            <SearchIcon size={12} color="var(--ink-tertiary)" />
+            <SearchIcon size={12} color="var(--ink-secondary)" />
             <input
+              aria-label="Search titles, authors, years, DOIs, notes and passages"
+              type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search your reading…"
@@ -254,58 +304,78 @@ export function LibraryView() {
                 border: 'none',
                 background: 'transparent',
                 outline: 'none',
-                font: '400 12.5px var(--font-sans)',
+                font: '400 16px var(--font-sans)',
+                minWidth: 0,
                 color: 'var(--ink)',
               }}
             />
           </div>
-          {filterRow('all', 'All sources')}
-          {filterRow('cited', 'Cited somewhere')}
-          {filterRow('notes', 'With notes')}
-          {filterRow('unread', 'Not yet read')}
-          <div
-            style={{
-              font: '600 10px var(--font-sans)',
-              letterSpacing: '.16em',
-              textTransform: 'uppercase',
-              color: 'var(--ink-faint)',
-              padding: '20px 2px 6px',
-            }}
-          >
-            Theses
+          <div className="library-filters">
+            {filterRow('all', 'All sources')}
+            {filterRow('cited', 'Cited somewhere')}
+            {filterRow('notes', 'With notes')}
+            {filterRow('unread', 'Not yet read')}
           </div>
-          {[...app.theses]
-            .sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0))
-            .map((t) => {
-              const active = t.id === app.thesis.id
-              const title = active ? app.thesis.title : t.title
-              return (
-                <ThesisRow
-                  key={t.id}
-                  title={title.split(' — ')[0] || 'Untitled thesis'}
-                  active={active}
-                  onOpen={() => void switchThesis(t.id)}
-                  onDelete={() => void deleteThesis(t.id)}
-                />
-              )
-            })}
-          <div style={{ marginTop: 'auto', font: '400 11px/1.6 var(--font-sans)', color: 'var(--ink-faint)' }}>
+          <details className="library-projects" open={innerWidth > 920}>
+            <summary>Theses · {app.theses.length}</summary>
+            {[...app.theses]
+              .sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0))
+              .map((t) => {
+                const active = t.id === app.thesis.id
+                const title = active ? app.thesis.title : t.title
+                return (
+                  <ThesisRow
+                    key={t.id}
+                    title={title.split(' — ')[0] || 'Untitled thesis'}
+                    active={active}
+                    onOpen={() => void switchThesis(t.id)}
+                    onDelete={() => void deleteThesis(t.id)}
+                  />
+                )
+              })}
+          </details>
+          <div
+            className="library-hint"
+            style={{ marginTop: 'auto', font: '400 11px/1.6 var(--font-sans)', color: 'var(--ink-secondary)' }}
+          >
             Each thesis has its own sources. Choose a thesis to see its library.
           </div>
         </div>
 
         {/* main */}
-        <div style={{ flex: 1, padding: '34px 52px', display: 'flex', flexDirection: 'column', overflowY: 'auto' }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 18 }}>
+        <div
+          style={{
+            flex: 1,
+            minWidth: 0,
+            padding: '34px clamp(20px,3vw,52px)',
+            display: 'flex',
+            flexDirection: 'column',
+            overflowY: 'auto',
+          }}
+        >
+          <div
+            style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 18 }}
+          >
             <span style={{ font: '500 24px var(--font-serif)', color: 'var(--ink)' }}>
-              {filter === 'all' ? 'All sources' : filter === 'cited' ? 'Cited somewhere' : filter === 'notes' ? 'With notes' : 'Not yet read'}
+              {filter === 'all'
+                ? 'All sources'
+                : filter === 'cited'
+                  ? 'Cited somewhere'
+                  : filter === 'notes'
+                    ? 'With notes'
+                    : 'Not yet read'}
             </span>
             <button
               onClick={() => {
                 const order: Sort[] = ['opened', 'highlights', 'stitches', 'title']
                 setSort(order[(order.indexOf(sort) + 1) % order.length])
               }}
-              style={{ font: '400 12px var(--font-sans)', color: 'var(--ink-secondary)', background: 'none', border: 'none' }}
+              style={{
+                font: '400 12px var(--font-sans)',
+                color: 'var(--ink-secondary)',
+                background: 'none',
+                border: 'none',
+              }}
             >
               {SORT_LABEL[sort]}
             </button>
@@ -315,7 +385,7 @@ export function LibraryView() {
             style={{
               display: 'flex',
               alignItems: 'baseline',
-              padding: '0 14px 9px',
+              padding: '0 68px 9px 14px',
               borderBottom: '1px solid var(--border)',
             }}
           >
@@ -324,11 +394,11 @@ export function LibraryView() {
                 key={h}
                 style={{
                   flex: i === 0 ? 1 : undefined,
-                  width: i === 0 ? undefined : i === 3 ? 150 : 140,
+                  width: i === 0 ? undefined : i === 3 ? 98 : 106,
                   font: '600 10px var(--font-sans)',
                   letterSpacing: '.14em',
                   textTransform: 'uppercase',
-                  color: 'var(--ink-tertiary)',
+                  color: 'var(--ink-secondary)',
                   textAlign: i === 0 ? 'left' : 'right',
                 }}
               >
@@ -337,13 +407,46 @@ export function LibraryView() {
             ))}
           </div>
 
+          {details && <SourceDetails source={details} close={() => edit(undefined)} />}
           {rows.map((s) => (
-            <LibraryRow key={s.id} source={s} highlights={highlightCount(app, s.id)} stitches={sourceStitchCount(app, s.id)} />
+            <div className="source-row" key={s.id}>
+              <LibraryRow
+                source={s}
+                match={matches.get(s.id)}
+                query={q}
+                highlights={highlightCount(app, s.id)}
+                stitches={sourceStitchCount(app, s.id)}
+              />
+              <button className="tk-link" aria-label={'Edit details for ' + s.title} onClick={() => edit(s)}>
+                Edit
+              </button>
+            </div>
           ))}
 
           {rows.length === 0 && (
-            <div style={{ font: '400 13px/1.7 var(--font-sans)', color: 'var(--ink-faint)', padding: '26px 14px' }}>
-              Nothing in your reading matches — try fewer words, or import the paper you're thinking of.
+            <div
+              style={{
+                font: '400 13px/1.7 var(--font-sans)',
+                color: 'var(--ink-secondary)',
+                padding: '26px 14px',
+              }}
+            >
+              {app.sources.length ? (
+                <>
+                  No matching sources.{' '}
+                  <button
+                    className="tk-btn"
+                    onClick={() => {
+                      setQuery('')
+                      setFilter('all')
+                    }}
+                  >
+                    Clear filters
+                  </button>
+                </>
+              ) : (
+                'Import a paper to start your library. You can search your highlights and notes here.'
+              )}
             </div>
           )}
         </div>
@@ -386,13 +489,25 @@ function ThesisRow({
         <div style={{ display: 'flex', gap: 12 }}>
           <button
             onClick={onDelete}
-            style={{ font: '500 11.5px var(--font-sans)', color: 'var(--accent)', background: 'none', border: 'none', padding: 0 }}
+            style={{
+              font: '500 11.5px var(--font-sans)',
+              color: 'var(--accent)',
+              background: 'none',
+              border: 'none',
+              padding: 0,
+            }}
           >
             Remove
           </button>
           <button
             onClick={() => setConfirming(false)}
-            style={{ font: '400 11.5px var(--font-sans)', color: 'var(--ink-tertiary)', background: 'none', border: 'none', padding: 0 }}
+            style={{
+              font: '400 11.5px var(--font-sans)',
+              color: 'var(--ink-secondary)',
+              background: 'none',
+              border: 'none',
+              padding: 0,
+            }}
           >
             Keep
           </button>
@@ -428,7 +543,7 @@ function ThesisRow({
             height: 7,
             borderRadius: 99,
             background: active ? 'var(--accent)' : 'transparent',
-            border: active ? 'none' : '1px solid var(--ink-faint)',
+            border: active ? 'none' : '1px solid var(--ink-secondary)',
             flex: 'none',
           }}
         />
@@ -455,7 +570,7 @@ function ThesisRow({
           border: 'none',
           padding: '0 6px 0 0',
           font: '400 13px var(--font-sans)',
-          color: 'var(--ink-tertiary)',
+          color: 'var(--ink-secondary)',
           visibility: hover ? 'visible' : 'hidden',
         }}
       >
@@ -465,47 +580,103 @@ function ThesisRow({
   )
 }
 
-function LibraryRow({ source, highlights, stitches }: { source: Source; highlights: number; stitches: number }) {
+function excerpt(text: string, q: string) {
+  const start = Math.max(0, text.toLowerCase().indexOf(q) - 40)
+  const end = start + Math.max(130, q.length + 64)
+  return (start ? '…' : '') + text.slice(start, end) + (end < text.length ? '…' : '')
+}
+function LibraryRow({
+  source,
+  highlights,
+  stitches,
+  match,
+  query,
+}: {
+  source: Source
+  match?: Highlight
+  query: string
+  highlights: number
+  stitches: number
+}) {
   const [hover, setHover] = useState(false)
   return (
     <button
-      onClick={() => openReader(source.id)}
+      onClick={() => openReader(source.id, match?.id)}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       style={{
         display: 'flex',
         alignItems: 'center',
         padding: '12px 14px',
+        minWidth: 0,
+        flex: 1,
         border: 'none',
-        borderBottom: '1px solid rgba(42,37,30,.06)',
+        borderBottom: 'none',
         background: hover ? 'var(--paper)' : 'transparent',
         borderRadius: hover ? 8 : 0,
         width: '100%',
         textAlign: 'left',
       }}
     >
-      <span style={{ flex: 1, display: 'flex', alignItems: 'baseline', gap: 10, minWidth: 0 }}>
-        <span style={{ font: '600 14.5px var(--font-serif)', color: 'var(--ink)', whiteSpace: 'nowrap' }}>{source.title}</span>
-        <span style={{ font: '400 11.5px var(--font-sans)', color: 'var(--ink-tertiary)', whiteSpace: 'nowrap' }}>
-          {source.authors} · {source.year}
+      <span
+        style={{
+          flex: 1,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 5,
+          minWidth: 0,
+          whiteSpace: 'normal',
+          overflowWrap: 'anywhere',
+        }}
+      >
+        <span style={{ font: '600 16px/1.35 var(--font-serif)', color: 'var(--ink)' }}>{source.title}</span>
+        <span style={{ font: '400 13px var(--font-sans)', color: 'var(--ink-secondary)' }}>
+          {[
+            source.authors,
+            source.year,
+            source.unread ? 'Unread' : source.lastPage ? 'p. ' + source.lastPage : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         </span>
-        {source.unread && <span style={{ width: 6, height: 6, borderRadius: 99, background: 'var(--accent)', alignSelf: 'center', flex: 'none' }} />}
+        {match && (
+          <span style={{ font: '400 13px/1.5 var(--font-sans)', color: 'var(--accent)' }}>
+            {match.note?.toLowerCase().includes(query) ? 'Note' : 'Passage'} · p. {match.page} —{' '}
+            {excerpt(match.note?.toLowerCase().includes(query) ? match.note : match.text, query)}
+          </span>
+        )}
       </span>
-      <span style={{ width: 140, font: '400 12px var(--font-mono)', color: 'var(--ink-secondary)', textAlign: 'right', flex: 'none' }}>
+      <span
+        style={{
+          width: 106,
+          font: '400 12px var(--font-mono)',
+          color: 'var(--ink-secondary)',
+          textAlign: 'right',
+          flex: 'none',
+        }}
+      >
         {highlights}
       </span>
       <span
         style={{
-          width: 140,
+          width: 106,
           font: '400 12px var(--font-mono)',
-          color: stitches > 0 ? 'var(--accent)' : 'var(--ink-faint)',
+          color: stitches > 0 ? 'var(--accent)' : 'var(--ink-secondary)',
           textAlign: 'right',
           flex: 'none',
         }}
       >
         {stitches > 0 ? stitches : '—'}
       </span>
-      <span style={{ width: 150, font: '400 12px var(--font-sans)', color: 'var(--ink-tertiary)', textAlign: 'right', flex: 'none' }}>
+      <span
+        style={{
+          width: 98,
+          font: '400 12px var(--font-sans)',
+          color: 'var(--ink-secondary)',
+          textAlign: 'right',
+          flex: 'none',
+        }}
+      >
         {relativeOpened(source)}
       </span>
     </button>

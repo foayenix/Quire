@@ -166,19 +166,6 @@ const harawayHighlights: Array<Partial<Highlight> & { text: string }> = [
 ]
 
 function makeHighlights(): Highlight[] {
-  const counts: Record<string, number> = {
-    'src-latour': 12,
-    'src-hacking': 7,
-    'src-shapin': 9,
-    'src-collins': 4,
-    'src-barad': 6,
-    'src-daston': 11,
-    'src-mol': 3,
-    'src-suchman': 8,
-    'src-knorr': 5,
-    'src-bowker': 2,
-    'src-pickering': 1,
-  }
   const out: Highlight[] = []
   harawayHighlights.forEach((h, i) => {
     out.push({
@@ -189,17 +176,6 @@ function makeHighlights(): Highlight[] {
       text: h.text,
     })
   })
-  for (const [sourceId, n] of Object.entries(counts)) {
-    const src = sources.find((s) => s.id === sourceId)!
-    for (let i = 1; i <= n; i++) {
-      out.push({
-        id: `hl-${sourceId.slice(4)}-${i}`,
-        sourceId,
-        page: 20 + i * 17,
-        text: `A passage marked while reading ${src.title} — p. ${20 + i * 17}.`,
-      })
-    }
-  }
   return out
 }
 
