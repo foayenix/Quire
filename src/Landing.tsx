@@ -1,3 +1,4 @@
+import { cloud, desktop } from './cloud/config'
 import { useEffect, useState } from 'react'
 import './styles/landing.css'
 
@@ -230,23 +231,36 @@ export function Landing() {
               </a>
             </article>
             <article>
-              <div className="kicker">PROPOSED</div>
+              <div className="kicker">{desktop ? 'DESKTOP' : 'PROPOSED'}</div>
               <h3>Desktop</h3>
               <h4>
                 £39 <small>once</small>
               </h4>
               <p>
-                Planned desktop download with guided updates. Keep the purchased version and back up locally
-                without a subscription.
+                Desktop download with guided updates. Keep the purchased version and back up locally without a
+                subscription.
               </p>
+              {desktop && (
+                <a className="launch" href="/?app&account">
+                  Desktop account →
+                </a>
+              )}
             </article>
             <article>
-              <div className="kicker">PROPOSED</div>
+              <div className="kicker">{cloud ? 'OPTIONAL' : 'PROPOSED'}</div>
               <h3>Cloud backup</h3>
               <h4>
                 £4.99 <small>/ month</small>
               </h4>
-              <p>Optional 20 GB of automatic remote backups and version history. Local backups will stay free.</p>
+              <p>
+                20 GB for encrypted backups you upload. Keep up to 20 versions of 1 GB each. Local backups stay
+                free.
+              </p>
+              {cloud && (
+                <a className="launch" href="/?app&account">
+                  Cloud account →
+                </a>
+              )}
             </article>
           </div>
         </section>

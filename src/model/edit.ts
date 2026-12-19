@@ -16,8 +16,8 @@ export function remap(old: Sentence[], text: string) {
   const targets = new Map<string, { id: string; review?: string }>()
   let pos = 0
   for (const s of old) {
-    const a = pos,
-      b = (pos += s.text.length)
+    const a = pos
+    pos += s.text.length
     const offset = a < start ? a : a >= before.length - end ? a + text.length - before.length : start
     const point = offset + Math.min(s.text.length - 1, Math.max(0, s.text.search(/\S/)))
     let i = sentenceAtOffset(sentences, Math.max(0, point))
@@ -25,9 +25,7 @@ export function remap(old: Sentence[], text: string) {
     if (exact.length === 1) i = exact[0]
     const t = sentences[i]
     if (!t.id) t.id = s.id
-    const changed =
-      s.text.trim() !== t.text.trim() &&
-      ((b > start && a < before.length - end) || !t.text.includes(s.text.trim()) || (start >= a && start < b))
+    const changed = s.text.trim() !== t.text.trim()
     targets.set(s.id, { id: t.id, review: changed && s.text.trim() ? s.text : undefined })
   }
   for (const sent of sentences) if (!sent.id) sent.id = newId('sent')

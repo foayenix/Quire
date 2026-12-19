@@ -31,3 +31,7 @@ Follow [RELEASE.md](RELEASE.md). This build provides an installable web app. Pri
 ## Credits
 
 Citation processing uses Citation.js and citeproc. [Chicago 17](https://github.com/citation-style-language/styles/blob/master/chicago-notes-bibliography-17th-edition.csl) and [MLA 9](https://github.com/citation-style-language/styles/blob/master/modern-language-association.csl) are bundled unchanged. Their author credits and Creative Commons Attribution-ShareAlike licence notices are in the CSL files. APA ships with the CSL plugin. The source retains its historical design handoff and build notes.
+
+## Optional components
+
+[Desktop packaging](desktop/README.md) covers the native shell and release checks. [Hosted accounts](cloud/README.md) covers the disabled-by-default payment and backup integration. In the free beta, hosted services never receive local research files. Cloud upload in a configured environment is manual and requires an explicit action.

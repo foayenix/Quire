@@ -119,6 +119,7 @@ async function loadEntities(thesisId: string) {
 function freshUI(thesis: Thesis) {
   setUI({
     view: 'canvas' as const,
+    onboardingStep: null,
     readerSourceId: null,
     savedViewport: null,
     activeTool: null,
@@ -245,6 +246,10 @@ export async function deleteThesis(id: string) {
 export async function initPersistence() {
   if (!navigator.locks) return hydrate()
   // One writer across browser tabs and installed windows. Never steal a live lock.
+  window.addEventListener('pageshow', (event) => {
+    // A previously cached page has already released its writer lock.
+    if (event.persisted) location.reload()
+  })
   await navigator.locks.request('tokasi-writer', { ifAvailable: true }, async (lock) => {
     if (!lock) {
       setUI({ startupError: 'This workspace is already open. Close the other Tokasi window, then try again.' })
@@ -284,6 +289,7 @@ async function hydrate() {
     })
     return
   }
+  if (new URLSearchParams(location.search).has('account')) setUI({ overlay: 'vault' })
   lastSaved = requested = fingerprint()
   setState({ hydrated: true })
   subscribe(() => {

@@ -1,3 +1,5 @@
+import { cloud } from '../cloud/config'
+import { lazy, Suspense } from 'react'
 import { useEffect, useState } from 'react'
 import { backupBlob, inspect, restore, snapshots, type Backup } from '../store/vault'
 import { setUI, useApp } from '../store'
@@ -5,6 +7,7 @@ import { apply, check, pending } from '../updates'
 import { getDB } from '../db'
 import { flushSave } from '../store/persist'
 
+const Account = lazy(() => import('../cloud/Account'))
 const date = (t: number) => new Date(t).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 export function Vault() {
   const a = useApp()
@@ -15,6 +18,10 @@ export function Vault() {
   const [archive, preview] = useState<Backup>(),
     [history, list] = useState<Awaited<ReturnType<typeof snapshots>>>([])
   useEffect(() => {
+    if (location.search.includes('account')) {
+      window.history.replaceState(null, '', '/?app')
+      document.getElementById('account')?.scrollIntoView()
+    }
     void snapshots()
       .then(list)
       .catch(() => say('Cannot read local recovery points.'))
@@ -78,9 +85,9 @@ export function Vault() {
           <fieldset disabled={busy}>
             <h3>Keep your own copy</h3>
             <p>
-              {a.theses.length === 1 ? 'Your project lives' : 'Your ' + a.theses.length + ' projects live'} in this
-              browser profile. Clearing site data or losing this device can erase them. Autosave and recovery
-              points share this storage.
+              {a.theses.length === 1 ? 'Your project lives' : 'Your ' + a.theses.length + ' projects live'} in this{' '}
+              {window.tokasiDesktop ? 'desktop profile. Removing app data' : 'browser profile. Clearing site data'}{' '}
+              or losing this device can erase your work. Autosave and recovery points share this storage.
             </p>
             <button className="tk-btn primary" onClick={() => run(download)}>
               {busy ? 'Working…' : 'Download full backup'}
@@ -171,6 +178,10 @@ export function Vault() {
               className="tk-btn"
               onClick={() =>
                 run(async () => {
+                  if (window.tokasiDesktop) {
+                    say(await window.tokasiDesktop.check())
+                    return
+                  }
                   const found = await check()
                   offer(found)
                   say(
@@ -183,6 +194,19 @@ export function Vault() {
             >
               Check for updates
             </button>{' '}
+            {window.tokasiDesktop && (
+              <button
+                className="tk-btn"
+                onClick={() =>
+                  run(async () => {
+                    await flushSave()
+                    await window.tokasiDesktop?.releases()
+                  })
+                }
+              >
+                Desktop releases →
+              </button>
+            )}
             {available && (
               <button className="tk-btn primary" onClick={() => run(apply)}>
                 Save &amp; restart
@@ -199,11 +223,21 @@ export function Vault() {
               Allow sending text to my Ollama service on localhost for search and review.
             </label>
             <hr />
-            <h3>Cloud backup · planned</h3>
-            <p>
-              Proposed at £4.99/month for 20 GB and version history. Cloud backup is unavailable in this beta. No
-              files are uploaded.
-            </p>
+            <div id="account">
+              {cloud ? (
+                <Suspense fallback={<p>Opening account…</p>}>
+                  <Account onRestore={preview} />
+                </Suspense>
+              ) : (
+                <>
+                  <h3>Cloud backup · planned</h3>
+                  <p>
+                    Proposed at £4.99/month for 20 GB and version history. Cloud backup is unavailable in this
+                    beta. No files are uploaded.
+                  </p>
+                </>
+              )}
+            </div>
             <button
               className="tk-btn"
               onClick={() =>

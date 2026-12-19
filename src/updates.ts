@@ -1,7 +1,7 @@
 import { flushSave } from './store/persist'
 let registration: ServiceWorkerRegistration | undefined
 export function offline() {
-  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
+  if (window.tokasiDesktop || !import.meta.env.PROD || !('serviceWorker' in navigator)) return
   navigator.serviceWorker
     .register('/sw.js', { updateViaCache: 'none' })
     .then((reg) => {

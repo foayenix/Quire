@@ -1,0 +1,22 @@
+{
+  "name":"tokasi-desktop",
+  "productName":"Tokasi",
+  "private":true,
+  "version":"0.2.0",
+  "author":"Felix Ayeni",
+  "description":"Visual research and writing with local backups",
+  "main":"main.cjs",
+  "scripts":{"start":"electron .","package":"electron-builder --publish never","unpacked":"electron-builder --dir --publish never"},
+  "devDependencies":{"electron":"45.8.2","electron-builder":"26.18.0"},
+  "build":{
+    "appId":"app.tokasi.desktop",
+    "productName":"Tokasi",
+    "files":["main.cjs","preload.cjs",{"from":"../dist","to":"web","filter":["**/*"]}],
+    "directories":{"output":"build"},
+    "icon":"../public/icon-512.png",
+    "mac":{"target":["dmg","zip"],"category":"public.app-category.productivity","hardenedRuntime":true},
+    "win":{"target":"nsis"},
+    "nsis":{"oneClick":false,"deleteAppDataOnUninstall":false},
+    "linux":{"target":"AppImage","category":"Office"}
+  }
+}

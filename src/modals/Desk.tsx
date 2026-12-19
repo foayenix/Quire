@@ -45,7 +45,7 @@ export function Desk() {
             openReader(st.sourceId, st.highlightId)
           }}
         >
-          {src?.authors} ({src?.year}) · {src?.title} {h ? ' · p. ' + h.page : ''} ↗
+          {src?.authors} ({src?.year}) · {src?.title} {h ? ' · p. ' + h.page : ''} →
         </button>
         {h && <blockquote>{h.text}</blockquote>}
         <select
