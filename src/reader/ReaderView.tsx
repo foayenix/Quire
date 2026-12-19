@@ -361,8 +361,17 @@ export function ReaderView() {
               ))
             ) : (
               <div style={{ font: '400 15px/1.85 var(--font-serif)', color: 'var(--ink-secondary)' }}>
-                This sample source keeps only its highlights — no pages are attached. Import a PDF and Quire will
-                lay its pages here, ready for reading and marking.
+                No PDF attached. You can still cite this reference from the canvas.
+                <p>{source.authors} · {source.year}</p><label className="tk-btn">Attach PDF<input hidden type="file" accept=".pdf" onChange={async e=>{
+                 const f=e.target.files?.[0];if(!f)return
+                 const thesisId=app.thesis.id
+                 try{
+                  const draft=await (await import('../pdf/parsePdf')).parsePdf(f)
+                  const id=newId('file')
+                  await (await (await import('../db')).getDB()).put('files',f,id)
+                  if(getState().thesis.id===thesisId)setState(s=>({sources:s.sources.map(x=>x.id===source.id?{...x,fileId:id,fileName:f.name,pageCount:draft.pageCount}:x)}))
+                 }catch{setUI({toast:'Could not attach PDF. Check the file and storage space.'})}
+                }}/></label>
               </div>
             )}
 

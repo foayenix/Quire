@@ -57,7 +57,7 @@ export function Toolbar({
   onReview?: () => void
 }) {
   return (
-    <div
+    <div className="tk-tools"
       style={{
         position: 'absolute',
         bottom: 24,

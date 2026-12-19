@@ -160,7 +160,7 @@ export function LibraryView() {
   }
 
   return (
-    <div style={{ position: 'relative', height: '100%', background: 'var(--field)', overflow: 'hidden' }}>
+    <div className="tk-library" style={{ position: 'relative', height: '100%', background: 'var(--field)', overflow: 'hidden' }}>
       {/* top bar */}
       <div
         style={{
@@ -179,11 +179,11 @@ export function LibraryView() {
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <button
-            onClick={() => setUI({ view: 'canvas' })}
+            aria-label="Back to canvas" onClick={() => setUI({ view: 'canvas' })}
             style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'none', border: 'none', padding: 0 }}
           >
             <LogoMarkSmall />
-            <span style={{ font: '500 17px var(--font-serif)', color: 'var(--ink)' }}>Quire</span>
+            <span style={{ font: '500 17px var(--font-serif)', color: 'var(--ink)' }}>Tokasi</span>
           </button>
           <span style={{ width: 1, height: 16, background: 'var(--border)' }} />
           <span style={{ font: '400 12.5px var(--font-sans)', color: 'var(--ink)' }}>Library</span>
@@ -290,7 +290,7 @@ export function LibraryView() {
               )
             })}
           <div style={{ marginTop: 'auto', font: '400 11px/1.6 var(--font-sans)', color: 'var(--ink-faint)' }}>
-            A source lives once in the library and may sit on many canvases.
+            Each thesis has its own sources. Choose a thesis to see its library.
           </div>
         </div>
 

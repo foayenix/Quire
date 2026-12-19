@@ -16,7 +16,7 @@ export type ReviewScope = { kind: 'all' } | { kind: 'block'; blockId: string }
 export function reviewFingerprint(s: AppState): string {
   return [
     s.stitches.map((st) => `${st.id}:${st.type}:${st.blockId}:${st.sentenceId}`).join('|'),
-    s.blocks.map((b) => `${b.id}:${b.spineIndex}:${b.sentences.length}`).join('|'),
+    s.blocks.map((b) => `${b.id}:${b.spineIndex}:${JSON.stringify(b.sentences)}`).join('|'),
     s.highlights.length,
   ].join('§')
 }
@@ -32,7 +32,7 @@ function deriveFindings(s: AppState, scope: ReviewScope): ReviewFinding[] {
 
   // --- Claims without support ---
   for (const block of s.blocks) {
-    if (block.reserved || !inScope(block.id)) continue
+    if (block.reserved || !inScope(block.id) || !block.sentences.some(t=>t.text.trim())) continue
     const blockStitches = s.stitches.filter((st) => st.blockId === block.id)
     if (blockStitches.length === 0 && block.sentences.length > 0) {
       const longest = [...block.sentences].sort((a, b) => b.text.length - a.text.length)[0]
@@ -55,11 +55,7 @@ function deriveFindings(s: AppState, scope: ReviewScope): ReviewFinding[] {
     // a block that closes on a substantial claim with no stitch behind it
     const stitched = new Set(blockStitches.map((st) => st.sentenceId))
     const substantive = block.sentences.filter((x) => x.text.trim().length > 3)
-    const last = substantive[substantive.length - 1]
-    const unstitched =
-      last && !stitched.has(last.id) && last.text.trim().length > 60 ? [last] : []
-    if (unstitched.length > 0 && block.spineIndex !== null) {
-      const candidate = unstitched[unstitched.length - 1]
+    for(const candidate of substantive.filter(t=>!stitched.has(t.id)&&t.text.trim().length>40)){
       const nearby = s.sources.filter(
         (src) =>
           src.region === block.region &&
@@ -74,8 +70,8 @@ function deriveFindings(s: AppState, scope: ReviewScope): ReviewFinding[] {
         title: blockShort(block.kicker),
         quote: `“…${candidate.text.trim().replace(/^[,;—\s]+|[,;\s]+$/g, '')}”`,
         observation: nearby.length
-          ? `A strong verdict with no stitch behind it. ${nearby[0].authors} is on your canvas, ${highlightCount(s, nearby[0].id)} highlights unspent.`
-          : 'A strong verdict with no stitch behind it.',
+          ? `Check whether this passage needs a citation. ${nearby[0].authors} is on your canvas, ${highlightCount(s, nearby[0].id)} highlights unspent.`
+          : 'Check whether this passage needs a citation.',
         pillLabel: 'claim without a stitch',
         dismissed: false,
       })
@@ -104,7 +100,7 @@ function deriveFindings(s: AppState, scope: ReviewScope): ReviewFinding[] {
 
   // --- Leaning on one voice (per region) ---
   if (scope.kind === 'all') {
-    for (const region of s.regions) {
+    for (const region of [...s.regions,{id:undefined,label:'Unfiled blocks'}]) {
       if (region.id === 'unsorted') continue
       const regionBlocks = new Set(s.blocks.filter((b) => b.region === region.id).map((b) => b.id))
       const regionStitches = s.stitches.filter((st) => regionBlocks.has(st.blockId))
@@ -184,6 +180,7 @@ export async function runReview(scope: ReviewScope = { kind: 'all' }) {
     findings = narrated
   }
 
+  if(getState().thesis.id!==s.thesis.id)return
   setUI({
     findings,
     reviewBusy: false,

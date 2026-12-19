@@ -121,9 +121,9 @@ function CanvasInner() {
           id,
           kicker: 'Untitled block',
           sentences: [{ id: newId('sent'), text: '' }],
-          position: { x: center.x - 160, y: center.y - 60 },
+          position: { x: center.x - 160, y: center.y - 60 + (s.blocks.length%4)*70 },
           width: 320,
-          spineIndex: null,
+          spineIndex: 1+Math.max(-1,...s.blocks.map(b=>b.spineIndex??-1)),
         },
       ],
     })
@@ -260,8 +260,10 @@ function CanvasInner() {
         onTitleChange={(title) => setState((s) => ({ thesis: { ...s.thesis, title } }))}
         right={
           <>
+            <TopBarText onClick={()=>setUI({overlay:'desk'})}>Manuscript{app.stitches.some(x=>x.reviewText)?' •':''}</TopBarText>
+            <TopBarText onClick={()=>setUI({overlay:'vault'})}>Backups</TopBarText>
             <TopBarText onClick={() => setUI({ view: 'library' })}>Library</TopBarText>
-            <ThemeToggle />
+            <button className="tk-link focus-toggle" onClick={()=>setUI({focusMode:!app.ui.focusMode})}>{app.ui.focusMode?'Show threads':'Focus'}</button><ThemeToggle />
             <button
               onClick={() => setUI({ overlay: 'help' })}
               aria-label="Help"

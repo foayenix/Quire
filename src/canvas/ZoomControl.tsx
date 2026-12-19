@@ -15,7 +15,7 @@ export function ZoomControl() {
   } as const
 
   return (
-    <div
+    <div className="tk-zoom"
       style={{
         position: 'absolute',
         bottom: 24,

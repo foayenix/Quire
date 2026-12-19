@@ -101,7 +101,7 @@ export function SettingsModal() {
               <div>
                 <div style={{ font: '500 19px var(--font-serif)', color: 'var(--ink)' }}>Citation style</div>
                 <div style={{ font: '400 12px/1.55 var(--font-sans)', color: 'var(--ink-secondary)', marginTop: 4 }}>
-                  Changing style re-lays every footnote and the bibliography. Nothing to fix by hand.
+                  The export uses your chosen style. Check the result against your submission guidelines.
                 </div>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -226,7 +226,7 @@ export function SettingsModal() {
                     key={f}
                     selected={(app.thesis.exportFormat ?? 'docx') === f}
                     onSelect={() => setState({ thesis: { ...getState().thesis, exportFormat: f } })}
-                    label={f === 'docx' ? '.docx — Word manuscript' : f === 'latex' ? 'LaTeX — article source' : 'PDF — bound copy (arriving later)'}
+                    label={f === 'docx' ? '.docx — Word manuscript' : f === 'latex' ? 'LaTeX — article source' : 'PDF — print or save a copy'}
                   />
                 ))}
               </div>

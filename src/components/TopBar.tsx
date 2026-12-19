@@ -3,7 +3,7 @@ import { LogoMarkSmall } from './glyphs'
 
 /**
  * Reusable top bar shell (Canvas / Reader / Library) — per frame #2a.
- * 52px tall, logo + "Quire" wordmark + divider + surface title on the left,
+ * 52px tall, logo + "Tokasi" wordmark + divider + surface title on the left,
  * a status/actions area on the right.
  */
 export function TopBar({
@@ -23,7 +23,7 @@ export function TopBar({
   right?: ReactNode
 }) {
   return (
-    <div
+    <div className="tk-top"
       style={{
         position: 'absolute',
         top: 0,
@@ -42,7 +42,7 @@ export function TopBar({
         {left ?? (
           <>
             <LogoMarkSmall />
-            <span style={{ font: "500 17px var(--font-serif)", color: 'var(--ink)' }}>Quire</span>
+            <span style={{ font: "500 17px var(--font-serif)", color: 'var(--ink)' }}><a href="/" style={{color:'inherit',textDecoration:'none'}}>Tokasi</a></span>
             {title !== undefined && (
               <>
                 <span style={{ width: 1, height: 16, background: 'var(--border)' }} />

@@ -23,7 +23,7 @@ export function OnboardingWelcome() {
   const trySample = () => {
     const seeded = sampleState()
     setState({
-      thesis: { ...seeded.thesis, onboarded: false },
+      thesis: { ...seeded.thesis, id:app.thesis.id, onboarded:true },
       sources: seeded.sources,
       highlights: seeded.highlights,
       blocks: seeded.blocks,
@@ -32,7 +32,7 @@ export function OnboardingWelcome() {
       quoteCards: seeded.quoteCards,
     })
     // the gesture needs the Thread tool in hand
-    setUI({ onboardingStep: 2, activeTool: 'thread' })
+    setUI(innerWidth<1000?{onboardingStep:null,activeTool:null,overlay:'desk'}:{ onboardingStep: 2, activeTool: 'thread' })
   }
 
   const beginEmpty = () => {
@@ -68,8 +68,7 @@ export function OnboardingWelcome() {
           writing on the right.
         </div>
         <div style={{ font: '400 12.5px/1.6 var(--font-sans)', color: 'var(--ink-secondary)', marginTop: 10 }}>
-          Quire is one canvas for both. Everything else — footnotes, bibliography, structure — falls out of the
-          thread between them.
+          Link papers to sentences. Try an illustrative sample or start your own project. Work is saved in this browser. Download regular backups.
         </div>
         <div style={{ display: 'flex', gap: 10, marginTop: 20 }}>
           <button
@@ -100,6 +99,7 @@ export function OnboardingWelcome() {
             Begin empty
           </button>
         </div>
+        <button className="tk-link" style={{marginTop:16}} onClick={()=>{finishTour();setUI({overlay:'vault'})}}>Restore a backup</button>
         <div style={{ display: 'flex', gap: 6, marginTop: 18 }}>
           {[0, 1, 2].map((i) => (
             <span

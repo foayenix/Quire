@@ -31,6 +31,8 @@ export interface Thesis {
 }
 
 export interface Source {
+  doi?: string
+  csl?: Record<string,unknown>
   id: string
   title: string
   authors: string
@@ -49,6 +51,7 @@ export interface Source {
 }
 
 export interface Highlight {
+  rects?: number[][]
   id: string
   sourceId: string
   page: number
@@ -86,6 +89,7 @@ export interface QuoteCard {
 }
 
 export interface Stitch {
+  reviewText?: string
   id: string
   /** Origin: a whole source, or a specific highlight within it */
   sourceId: string

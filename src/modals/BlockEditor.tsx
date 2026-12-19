@@ -1,15 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ViewportPortal, useViewport } from '@xyflow/react'
-import { useApp, setState, setUI, getState, newId } from '../store'
+import { createPortal } from 'react-dom'
+import { useApp, setUI, getState } from '../store'
 import type { Highlight, Source } from '../model/types'
-import { rebuildSentences, sentenceAtOffset } from '../model/sentences'
+import { editBlock } from '../model/edit'
 import { highlightCount } from '../model/derive'
-
-interface PendingCite {
-  offset: number
-  sourceId: string
-  highlightId?: string
-}
 
 interface PaletteState {
   query: string
@@ -25,14 +19,13 @@ export function BlockEditor() {
   const app = useApp()
   const blockId = app.ui.editingBlockId
   const block = app.blocks.find((b) => b.id === blockId)
-  const { zoom } = useViewport()
+  const zoom = 1
 
   const editorRef = useRef<HTMLDivElement>(null)
   const wrapRef = useRef<HTMLDivElement>(null)
   const [text, setText] = useState('')
   const [kicker, setKicker] = useState('')
   const [palette, setPalette] = useState<PaletteState | null>(null)
-  const pendingCites = useRef<PendingCite[]>([])
 
   // initialise from the block once
   useEffect(() => {
@@ -40,8 +33,8 @@ export function BlockEditor() {
     const t = block.sentences.map((s) => s.text).join('')
     setText(t)
     setKicker(block.kicker)
-    pendingCites.current = []
-    requestAnimationFrame(() => {
+
+    const frame = requestAnimationFrame(() => {
       const el = editorRef.current
       if (!el) return
       el.textContent = t
@@ -54,27 +47,24 @@ export function BlockEditor() {
       sel?.removeAllRanges()
       sel?.addRange(range)
     })
+    return () => cancelAnimationFrame(frame)
   }, [block?.id])
 
   const sources = useMemo(() => {
     if (!palette || palette.pickingSource) return []
     const q = palette.query.toLowerCase()
-    return getState()
-      .sources.filter(
-        (s) =>
-          !q ||
-          s.citationKey.toLowerCase().includes(q) ||
-          s.title.toLowerCase().includes(q) ||
-          s.authors.toLowerCase().includes(q),
-      )
-      .slice(0, 5)
+    return getState().sources.filter(
+      (s) =>
+        !q ||
+        s.citationKey.toLowerCase().includes(q) ||
+        s.title.toLowerCase().includes(q) ||
+        s.authors.toLowerCase().includes(q),
+    )
   }, [palette?.query, palette?.pickingSource])
 
   const highlights: Highlight[] = useMemo(() => {
     if (!palette?.pickingSource) return []
-    return getState()
-      .highlights.filter((h) => h.sourceId === palette.pickingSource!.id)
-      .slice(0, 5)
+    return getState().highlights.filter((h) => h.sourceId === palette.pickingSource!.id)
   }, [palette?.pickingSource])
 
   if (!block) return null
@@ -96,7 +86,7 @@ export function BlockEditor() {
     if (!sel || sel.rangeCount === 0 || !wrap) return 40
     const rect = sel.getRangeAt(0).getBoundingClientRect()
     const wrapRect = wrap.getBoundingClientRect()
-    if (!rect || rect.width === 0 && rect.height === 0 && rect.left === 0) return 40
+    if (!rect || (rect.width === 0 && rect.height === 0 && rect.left === 0)) return 40
     return Math.max(0, Math.min(280, (rect.left - wrapRect.left) / zoom))
   }
 
@@ -120,6 +110,7 @@ export function BlockEditor() {
   const onInput = () => {
     const t = editorRef.current?.textContent ?? ''
     setText(t)
+    editBlock(block.id, t, kicker)
     syncPalette(t)
   }
 
@@ -133,7 +124,11 @@ export function BlockEditor() {
     const next = t.slice(0, palette.tokenStart) + t.slice(tokenEnd)
     el.textContent = next
     setText(next)
-    pendingCites.current.push({ offset: Math.max(0, palette.tokenStart - 1), sourceId: source.id, highlightId: highlight?.id })
+    editBlock(block.id, next, kicker, {
+      offset: Math.max(0, palette.tokenStart - 1),
+      sourceId: source.id,
+      highlightId: highlight?.id,
+    })
     setPalette(null)
     // restore caret at token position
     const sel = window.getSelection()
@@ -154,37 +149,12 @@ export function BlockEditor() {
   }
 
   const save = () => {
-    const s = getState()
-    const b = s.blocks.find((x) => x.id === blockId)
-    if (!b) return
-    const sentences = rebuildSentences(b.sentences, text)
-    const newStitches = pendingCites.current
-      .map((pc) => {
-        const idx = sentenceAtOffset(sentences, pc.offset)
-        const sentence = sentences[idx]
-        if (!sentence) return null
-        return {
-          id: newId('st'),
-          sourceId: pc.sourceId,
-          highlightId: pc.highlightId,
-          blockId: b.id,
-          sentenceId: sentence.id,
-          type: 'cites' as const,
-          createdAt: Date.now(),
-        }
-      })
-      .filter((x): x is NonNullable<typeof x> => x !== null)
-    // drop stitches whose sentence didn't survive the edit
-    const surviving = new Set(sentences.map((x) => x.id))
-    setState({
-      blocks: s.blocks.map((x) =>
-        x.id === b.id ? { ...x, kicker: kicker.trim() || x.kicker, sentences, wordCount: undefined } : x,
-      ),
-      stitches: [...s.stitches.filter((st) => st.blockId !== b.id || surviving.has(st.sentenceId)), ...newStitches],
-      thesis: { ...s.thesis, lastSavedAt: Date.now() },
+    setUI({
+      editingBlockId: null,
+      toast: getState().stitches.some((s) => s.blockId === block.id && s.reviewText)
+        ? 'Check edited citations in Manuscript before exporting.'
+        : null,
     })
-    pendingCites.current = []
-    setUI({ editingBlockId: null })
   }
 
   const onKeyDown = (e: React.KeyboardEvent) => {
@@ -195,7 +165,13 @@ export function BlockEditor() {
       else save()
       return
     }
-    if (!palette) return
+    if (!palette) {
+      if (e.key === 'Enter') {
+        e.preventDefault()
+        document.execCommand('insertText', false, '\n')
+      }
+      return
+    }
     const list = palette.pickingSource ? highlights : sources
     if (e.key === 'ArrowDown') {
       setPalette({ ...palette, active: Math.min(palette.active + 1, list.length - 1) })
@@ -222,20 +198,17 @@ export function BlockEditor() {
 
   const words = text.split(/\s+/).filter(Boolean).length
 
-  return (
-    <>
+  return createPortal(
+    <div className="editor-layer" data-theme={app.ui.dark ? 'dark' : undefined}>
       <div
         onClick={save}
         style={{ position: 'absolute', inset: 0, background: 'rgba(42,37,30,.08)', zIndex: 45 }}
       />
-      <ViewportPortal>
-        <div
-          ref={wrapRef}
-          style={{ position: 'absolute', left: block.position.x - 40, top: block.position.y - 20, zIndex: 946, pointerEvents: 'all' }}
-        >
+      <>
+        <div ref={wrapRef} className="editor-sheet">
           <div
             style={{
-              width: 560,
+              width: '100%',
               background: 'var(--paper-block)',
               border: '1.5px solid var(--accent)',
               borderRadius: 10,
@@ -246,7 +219,10 @@ export function BlockEditor() {
             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
               <input
                 value={kicker}
-                onChange={(e) => setKicker(e.target.value)}
+                onChange={(e) => {
+                  setKicker(e.target.value)
+                  editBlock(block.id, text, e.target.value)
+                }}
                 placeholder="Kicker — a number and a name"
                 style={{
                   font: '600 10.5px var(--font-sans)',
@@ -279,7 +255,9 @@ export function BlockEditor() {
                 font: '400 15px/1.8 var(--font-serif)',
                 color: 'var(--ink-prose)',
                 marginTop: 12,
-                minHeight: 80,
+                minHeight: 110,
+                maxHeight: '44dvh',
+                overflowY: 'auto',
                 outline: 'none',
                 textWrap: 'pretty',
                 caretColor: 'var(--accent)',
@@ -297,9 +275,14 @@ export function BlockEditor() {
               }}
             >
               <span style={{ font: '400 10.5px var(--font-sans)', color: 'var(--ink-faint)' }}>
-                {words} word{words === 1 ? '' : 's'} · saved as you type
+                {words} word{words === 1 ? '' : 's'} ·{' '}
+                {app.ui.saveFailed ? 'Save failed' : app.ui.saving ? 'Saving…' : 'Saved locally'}
               </span>
-              <span style={{ font: '400 10.5px var(--font-mono)', color: 'var(--ink-faint)' }}>esc to finish</span>
+              <span style={{ font: '400 10.5px var(--font-mono)', color: 'var(--ink-faint)' }}>
+                <button className="tk-btn primary" onClick={save}>
+                  Done
+                </button>
+              </span>
             </div>
           </div>
 
@@ -309,13 +292,14 @@ export function BlockEditor() {
                 position: 'absolute',
                 top: '100%',
                 marginTop: 10,
-                left: Math.min(220, palette.caretLeft),
-                width: 420,
+                left: innerWidth < 690 ? 0 : Math.min(140, palette.caretLeft),
+                width: 'min(420px, 94vw)',
                 background: 'var(--paper)',
                 border: '1px solid rgba(42,37,30,.15)',
                 borderRadius: 10,
                 boxShadow: 'var(--shadow-popover)',
-                overflow: 'hidden',
+                overflowY: 'auto',
+                maxHeight: '29dvh',
               }}
             >
               <div
@@ -349,19 +333,37 @@ export function BlockEditor() {
                       cursor: 'pointer',
                     }}
                   >
-                    <span style={{ font: '400 11px var(--font-mono)', color: i === palette.active ? 'var(--accent)' : 'var(--ink-faint)' }}>
+                    <span
+                      style={{
+                        font: '400 11px var(--font-mono)',
+                        color: i === palette.active ? 'var(--accent)' : 'var(--ink-faint)',
+                      }}
+                    >
                       {s.citationKey}
                     </span>
-                    <span style={{ font: `${i === palette.active ? 500 : 400} 13px var(--font-serif)`, color: 'var(--ink)' }}>
+                    <span
+                      style={{
+                        font: `${i === palette.active ? 500 : 400} 13px var(--font-serif)`,
+                        color: 'var(--ink)',
+                      }}
+                    >
                       {s.title}
                     </span>
-                    <span style={{ marginLeft: 'auto', font: '400 10.5px var(--font-sans)', color: 'var(--ink-tertiary)' }}>
+                    <span
+                      style={{
+                        marginLeft: 'auto',
+                        font: '400 10.5px var(--font-sans)',
+                        color: 'var(--ink-tertiary)',
+                      }}
+                    >
                       {highlightCount(getState(), s.id)} highlights
                     </span>
                   </div>
                 ))}
               {!palette.pickingSource && sources.length === 0 && (
-                <div style={{ padding: '14px 16px', font: '400 12px var(--font-sans)', color: 'var(--ink-faint)' }}>
+                <div
+                  style={{ padding: '14px 16px', font: '400 12px var(--font-sans)', color: 'var(--ink-faint)' }}
+                >
                   No source answers to “{palette.query}” — import it first, and it will be here.
                 </div>
               )}
@@ -398,20 +400,30 @@ export function BlockEditor() {
                       style={{
                         font: 'italic 400 12.5px var(--font-serif)',
                         color: 'var(--quote-ink)',
-                        overflow: 'hidden',
+                        overflowY: 'auto',
+                        maxHeight: '29dvh',
                         textOverflow: 'ellipsis',
                         whiteSpace: 'nowrap',
                       }}
                     >
                       “…{h.text.slice(0, 58)}…”
                     </span>
-                    <span style={{ marginLeft: 'auto', font: '400 10.5px var(--font-sans)', color: 'var(--ink-tertiary)', flex: 'none' }}>
+                    <span
+                      style={{
+                        marginLeft: 'auto',
+                        font: '400 10.5px var(--font-sans)',
+                        color: 'var(--ink-tertiary)',
+                        flex: 'none',
+                      }}
+                    >
                       p. {h.page}
                     </span>
                   </div>
                 ))}
               {palette.pickingSource && highlights.length === 0 && (
-                <div style={{ padding: '14px 16px', font: '400 12px var(--font-sans)', color: 'var(--ink-faint)' }}>
+                <div
+                  style={{ padding: '14px 16px', font: '400 12px var(--font-sans)', color: 'var(--ink-faint)' }}
+                >
                   Nothing marked in this source yet — Enter cites the whole work instead.
                 </div>
               )}
@@ -443,7 +455,8 @@ export function BlockEditor() {
             </div>
           )}
         </div>
-      </ViewportPortal>
-    </>
+      </>
+    </div>,
+    document.body,
   )
 }

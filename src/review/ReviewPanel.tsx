@@ -34,7 +34,7 @@ export function ReviewPanel() {
         top: 0,
         right: 0,
         bottom: 0,
-        width: 440,
+        width:'min(440px,100vw)',
         background: 'var(--paper)',
         borderLeft: '1px solid var(--border)',
         boxShadow: 'var(--shadow-panel)',
@@ -63,8 +63,8 @@ export function ReviewPanel() {
         </div>
         <div style={{ font: '400 12px/1.55 var(--font-sans)', color: 'var(--ink-secondary)', marginTop: 6 }}>
           {app.ui.reviewBusy
-            ? 'Reading as a skeptical committee member would…'
-            : `Read as a skeptical committee member would. ${countWord} note${n === 1 ? '' : 's'}; none of them stop you.`}
+            ? 'Checking citation links…'
+            : `${countWord} review prompt${n===1?'':'s'}. Link checks cannot verify whether a source proves a claim.`}
         </div>
       </div>
 

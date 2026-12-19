@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useApp, setUI, setState, getState, newId, type ImportDraft } from '../store'
 import { FoldedPageGlyph } from '../components/glyphs'
-import { parsePdf, pdfBlobs } from '../pdf/parsePdf'
+import { parsePdf } from '../pdf/parsePdf'
 import { getDB } from '../db'
 
 /** Start an import from a dropped/picked file; opens the modal with a draft. */
 export async function beginImport(file: File, dropPosition: { x: number; y: number } | null) {
+  const token=++importToken
   setUI({
     overlay: 'import',
     importDraft: {
@@ -27,15 +28,19 @@ export async function beginImport(file: File, dropPosition: { x: number; y: numb
   try {
     const parsed = await parsePdf(file)
     const cur = getState().ui.importDraft
-    if (!cur || cur.fileName !== file.name) return
+    if (token!==importToken||!cur || cur.fileName !== file.name) return
     const fileId = newId('file')
-    pdfBlobs.set(fileId, file)
-    getDB()
-      .then((db) => db.put('files', file, fileId))
-      .catch(() => {})
+    try {
+      await (await getDB()).put('files',file,fileId)
+    } catch {
+      setUI({overlay:null,importDraft:null,toast:'Could not save the PDF. Check storage space and try again.'})
+      return
+    }
+    if(getState().ui.importDraft!==cur)return
     pendingFileId = fileId
     setUI({ importDraft: { ...parsed, dropPosition: cur.dropPosition, reading: false } })
   } catch {
+    if(token!==importToken)return
     // quiet, instructive — never alarming
     setUI({
       importDraft: null,
@@ -45,6 +50,7 @@ export async function beginImport(file: File, dropPosition: { x: number; y: numb
   }
 }
 
+let importToken=0
 let pendingFileId: string | null = null
 
 function fmtSize(bytes: number): string {
@@ -92,7 +98,7 @@ export function ImportModal() {
   const addToCanvas = () => {
     if (!draft || draft.reading) return
     const s = getState()
-    const pos = draft.dropPosition ?? { x: -s.thesis.viewport.x / s.thesis.viewport.zoom + 500, y: -s.thesis.viewport.y / s.thesis.viewport.zoom + 300 }
+    const pos = draft.dropPosition ?? { x: (innerWidth*0.25-s.thesis.viewport.x)/s.thesis.viewport.zoom-90, y: (innerHeight*0.4-s.thesis.viewport.y)/s.thesis.viewport.zoom }
     const regionLabel = nearestRegionLabel()
     const region = s.regions.find((r) => r.label.startsWith(regionLabel ?? '§'))?.id
     setState({
@@ -148,7 +154,7 @@ export function ImportModal() {
         >
           <FoldedPageGlyph size={56} />
           <span style={{ font: '400 13px var(--font-sans)', color: 'var(--ink-secondary)' }}>
-            Drop a PDF here, or click to browse. Quire reads the front matter; you confirm it.
+            Drop a PDF here, or click to browse. Tokasi reads the front matter; you confirm it.
           </span>
         </div>
         <input
@@ -162,7 +168,11 @@ export function ImportModal() {
           }}
         />
         <div style={{ padding: '0 28px 20px', font: '400 11px/1.6 var(--font-sans)', color: 'var(--ink-faint)' }}>
-          You can also drop a PDF anywhere on the canvas — the card will land where you let go.
+          <label className="tk-btn">Import from Zotero · BibTeX, RIS or CSL JSON<input type="file" accept=".bib,.ris,.json" hidden onChange={async e=>{
+            const f=e.target.files?.[0];e.target.value=''
+            if(!f)return
+            try{await (await import('../model/references')).importReferences(f)}catch{setUI({toast:'Check the file format. Choose up to 1,000 references from Zotero.'})}
+          }}/></label><p>Export a collection from Zotero, then choose its file here. Imports reference details only.</p>
         </div>
       </ModalShell>
     )

@@ -1,59 +1,33 @@
-# Quire
+# Tokasi
 
-Quire is a local-first thesis-production environment for PhD researchers: an infinite spatial canvas where source papers, highlights, and your own writing live together, connected by hand-drawn citation "threads." Dragging a thread from a source (or a highlight inside it) to a sentence in a writing block *is* the citation. Blocks are sequenced on a **Spine** and exported as a properly cited document (.docx / LaTeX / PDF).
+Every claim has a source. Tokasi is a local-first writing workspace for connecting a sentence to a paper or a highlighted passage. This repository previously used the name Quire.
 
-Quire is single-user, fully offline, and free to run — no login, no cloud, no account. Optional AI feedback runs on your own machine via a local model (Ollama).
+## Run the beta
 
-## The idea
+Use Node 22 or 24. Run `npm ci`, then `npm run dev`. The root shows the website. Open `/?app` for the workspace. For offline use, build with `npm run build` and serve `dist` at the root of a stable HTTPS origin or run `npm run preview` on localhost. Development mode intentionally skips service workers.
 
-- **Not** a reference manager, notes graph, or word processor.
-- **The pitch:** your sources and your argument on the same canvas, connected by hand.
-- **The signature gesture:** drag-to-cite — an arrow from a source to a sentence that *is* the reference.
+- Try the illustrative sample or start empty. Double-click a source to read its PDF. On a text PDF, select words, choose Highlight and optionally add a note. Image-only PDFs need OCR elsewhere.
+- Import a collection from Zotero by exporting BibTeX, RIS or CSL JSON. This copies metadata, with up to 1,000 items per import. Attach PDFs separately.
+- Choose Add block, write and type @. Press Tab on a source for highlights, Enter to cite and Done to finish. You can also use Thread and drag a card onto a sentence.
+- Manuscript shows the continuous draft. Evidence shows the relationships you assigned. Defence offers rehearsal questions based on those links. Review prompts are heuristics. Verify the original paper and every citation. Optional Ollama integration is off by default.
+- Check revised claims. Confirm, move or unlink the citation. Reorder on the Spine and export Word, LaTeX or print to PDF. Check metadata, author parsing, punctuation and formatting before submission. PDF locators count file pages. Chicago uses notes, APA and MLA use inline references.
+- Open Backups for app updates, free local recovery and the monthly guide.
 
-### The three object types
+## Keep a separate copy
 
-1. **Source cards** — an imported PDF with title, authors, year, and highlight count. Opening a card enters the Reader.
-2. **Writing blocks** — rich-text prose containers where the thesis is actually written.
-3. **Threads** — typed connections (`cites` / `supports` / `contradicts`) from a source or highlight to a specific sentence in a block, producing an inline footnote marker.
+Browser storage belongs to this exact website and browser profile. Keep the same production origin on updates. A preview URL, another computer or a new domain will have its own library. Never uninstall the app, wipe the browser or abandon the old domain before testing a backup.
 
-## Tech stack
+1. Choose Backups → Download full backup. Confirm that the dated .tokasi file exists in Downloads.
+2. Keep at least two dated generations on a separate encrypted drive. Repeat monthly, before updates and after substantial changes. These files are unencrypted and include source PDFs.
+3. On the destination, choose Restore a backup or Backups → Choose a .tokasi file. Check the date and project list, then choose Restore as copies.
+4. Open the copies, verify the manuscript, a linked PDF, a highlight and an exported document before relying on them. A Word file alone cannot restore a workspace.
 
-- [React 19](https://react.dev/) + TypeScript, built with [Vite 7](https://vitejs.dev/)
-- [@xyflow/react](https://reactflow.dev/) (React Flow) for the infinite pan/zoom canvas
-- [pdfjs-dist](https://mozilla.github.io/pdf.js/) for PDF parsing and rendering
-- [idb](https://github.com/jakearchibald/idb) for IndexedDB persistence (fully local, no server)
-- [docx](https://github.com/dolanmiu/docx) for `.docx` manuscript export
-- Self-hosted fonts via `@fontsource` (EB Garamond, Source Sans 3, IBM Plex Mono) — no network dependency at runtime
-- Optional local AI (Ollama) for the Review panel and semantic search; the app degrades quietly when it isn't running
+Files use an 80-byte ASCII header (TOKASI01, eight decimal digits for UTF-8 manifest length, SHA-256 manifest digest in hexadecimal), a versioned JSON manifest and consecutive PDF bytes with individual sizes and SHA-256 digests. Hashes check for damage. Only load backups from trusted sources. The text manifest limit is 64 MiB, excluding PDFs. Sufficient memory and storage for the archive and restored copies are required.
 
-## Getting started
+## Release process
 
-```bash
-npm install
-npm run dev       # start the dev server
-npm run build     # type-check and build for production
-npm run preview   # preview a production build
-```
+Follow [RELEASE.md](RELEASE.md). This build provides an installable web app. Pricing for native downloads and managed backups is a proposal. No subscription, checkout or hosted backup is active.
 
-## Project structure
+## Credits
 
-```
-src/
-  canvas/      infinite canvas surface, custom React Flow nodes
-  components/  shared UI chrome (top bar, glyphs/icons)
-  db/          IndexedDB schema and access
-  export/      .docx / LaTeX export
-  library/     Library view (all sources, thesis switcher)
-  model/       data model, derived state (footnotes, bibliography, etc.)
-  modals/      import, settings, search, and other overlays
-  onboarding/  first-run tour
-  pdf/         PDF import/parsing
-  reader/      source Reader view (PDF + highlights + annotation)
-  review/      pull-based AI review (findings, Ollama integration)
-  store/       reactive app store, persistence wiring
-  styles/      design tokens (light "Scriptorium" / dark "candlelit study")
-```
-
-## Design & product intent
-
-See [`design_handoff_quire/`](./design_handoff_quire) for the full design brief, high-fidelity mockups, and visual identity system that this app implements. [`PROGRESS.md`](./PROGRESS.md) tracks build status stage by stage.
+Citation processing uses Citation.js and citeproc. [Chicago 17](https://github.com/citation-style-language/styles/blob/master/chicago-notes-bibliography-17th-edition.csl) and [MLA 9](https://github.com/citation-style-language/styles/blob/master/modern-language-association.csl) are bundled unchanged. Their author credits and Creative Commons Attribution-ShareAlike licence notices are in the CSL files. APA ships with the CSL plugin. The source retains its historical design handoff and build notes.

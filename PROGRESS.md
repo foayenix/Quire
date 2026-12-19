@@ -1,3 +1,5 @@
+> Historical Quire development log. For the current Tokasi beta and known limitations, see README.md and RELEASE.md.
+
 # Quire Build Progress
 
 Canvas library chosen: **react-flow (@xyflow/react)** — reason: the design is fully bespoke (custom folded-paper cards, sentence-level thread anchors, semantic zoom map state). React Flow provides pan/zoom, viewport get/set APIs (needed for Reader↔Canvas position restore and Review "show" pan-to-object), plain React custom nodes, and custom SVG edge rendering — without fighting tldraw's opinionated shape/chrome system.

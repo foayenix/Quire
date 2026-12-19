@@ -10,7 +10,7 @@ import {
 } from '../model/derive'
 import { SpineGlyph, StitchGlyph, ChevronDownIcon, DragHandleIcon } from '../components/glyphs'
 import { CITATION_STYLES } from '../export/cite'
-import { exportDocx, exportLatex } from '../export/exportManuscript'
+
 
 /** The Spine — right panel, reading order over the canvas. Frame #3c. */
 export function SpinePanel() {
@@ -31,7 +31,7 @@ export function SpinePanel() {
     }
     const order = [...rows]
     const [moved] = order.splice(dragIdx, 1)
-    order.splice(overIdx > dragIdx ? overIdx - 1 : overIdx, 0, moved)
+    order.splice(overIdx, 0, moved)
     // Reassign spine positions in the new order. The dragged block attaches
     // to the spine if it was loose; other loose blocks stay loose. Canvas
     // positions never change — only the thread through them does.
@@ -55,7 +55,7 @@ export function SpinePanel() {
         top: 0,
         right: 0,
         bottom: 0,
-        width: 460,
+        width: 'min(460px,100vw)',
         background: 'var(--paper)',
         borderLeft: '1px solid var(--border)',
         boxShadow: 'var(--shadow-panel)',
@@ -115,6 +115,7 @@ export function SpinePanel() {
                 {row.groupLabel}
               </div>
             )}
+            {!row.block.reserved&&<button className="tk-link" onClick={()=>setState(a=>({blocks:a.blocks.map(b=>b.id===row.block.id?{...b,spineIndex:row.loose?1+Math.max(-1,...a.blocks.map(x=>x.spineIndex??-1)):null}:b)}))}>{row.loose?'Include in manuscript':'Move to loose notes'}</button>}
             <SpineRowView
               row={row}
               selected={app.ui.selection?.kind === 'block' && app.ui.selection.id === row.block.id}
@@ -275,13 +276,17 @@ function ExportPopover({ worksCited, onClose }: { worksCited: number; onClose: (
 
   const doExport = async () => {
     const state = getState()
+    if(!state.blocks.some(b=>!b.reserved&&b.spineIndex!==null&&b.sentences.some(t=>t.text.trim()))){
+      setUI({toast:'Include a written block on the Spine to export.'});onClose();return
+    }
+    if(state.stitches.some(st=>st.reviewText&&state.blocks.some(b=>b.id===st.blockId&&b.spineIndex!==null))){
+      setUI({overlay:'desk',toast:'Check edited citations before exporting.'});onClose();return
+    }
     try {
+      const {exportDocx,exportLatex,printPdf}=await import('../export/exportManuscript')
       if (format === '.docx') await exportDocx(state)
       else if (format === 'LaTeX') exportLatex(state)
-      else {
-        setUI({ toast: 'PDF binding isn’t ready yet — .docx and LaTeX carry the manuscript for now.' })
-        return
-      }
+      else printPdf(state)
       onClose()
     } catch {
       setUI({
@@ -301,7 +306,7 @@ function ExportPopover({ worksCited, onClose }: { worksCited: number; onClose: (
         position: 'absolute',
         right: 26,
         bottom: 80,
-        width: 312,
+        width: 'min(312px,90vw)',maxHeight:'70dvh',overflowY:'auto',
         background: 'var(--paper-block)',
         border: '1px solid rgba(42,37,30,.15)',
         borderRadius: 10,
@@ -395,8 +400,7 @@ function ExportPopover({ worksCited, onClose }: { worksCited: number; onClose: (
       </div>
 
       <div style={{ font: '400 11px/1.6 var(--font-sans)', color: 'var(--ink-tertiary)', marginTop: 10 }}>
-        Footnotes come from your stitches; the bibliography assembles itself from the {worksCited} works they
-        touch. Loose blocks stay behind.
+        {worksCited} works cited · {app.blocks.filter(b=>!b.reserved&&b.spineIndex===null).length} loose blocks excluded. Check authors, dates and page numbers before submission. PDF uses your print dialog.
       </div>
 
       <button

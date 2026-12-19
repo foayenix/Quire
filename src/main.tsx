@@ -1,15 +1,26 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles/global.css'
-import App from './App'
-import { initPersistence } from './store/persist'
-
-// Hydrate the saved thesis from IndexedDB (or begin the first-run tour),
-// then autosave every change.
-void initPersistence()
-
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+import { offline } from './updates'
+import { Landing } from './Landing'
+const root = createRoot(document.getElementById('root')!)
+offline()
+if (new URLSearchParams(location.search).has('app')) {
+  document.title = 'Tokasi · Workspace'
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) location.reload()
+  })
+  void Promise.all([import('./App'), import('./store/persist')])
+    .then(([{ default: App }, store]) => {
+      root.render(
+        <StrictMode>
+          <App />
+        </StrictMode>,
+      )
+      void store.initPersistence()
+    })
+    .catch(() => {
+      document.getElementById('root')!.textContent =
+        'Unable to load the app. Reconnect and refresh to finish installing Tokasi.'
+    })
+} else root.render(<Landing />)
