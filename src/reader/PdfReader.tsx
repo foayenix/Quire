@@ -128,7 +128,7 @@ export function PdfReader({ source }: { source: Source }) {
     <section className="pdf-reader">
       <header>
         <button className="tk-btn" onClick={closeReader}>
-          ← Canvas
+          {a.ui.returnToDesk?'← Manuscript':'← Canvas'}
         </button>
         <strong>{source.title}</strong>
         <div>

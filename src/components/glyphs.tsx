@@ -10,25 +10,9 @@ interface GlyphProps {
   color?: string
 }
 
-/** Logo mark — nested curved-page strokes ("the gathering, edge-on"). 64×64 viewBox. */
-export function LogoMark({ size = 48, color = 'var(--accent)' }: GlyphProps) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-label="Tokasi">
-      <path d="M18 12 C 44 20, 44 44, 18 52" fill="none" stroke={color} strokeWidth={2.6} strokeLinecap="round" />
-      <path d="M24 17 C 42 23, 42 41, 24 47" fill="none" stroke={color} strokeWidth={2.6} strokeLinecap="round" />
-      <path d="M30 22 C 40 26, 40 38, 30 42" fill="none" stroke={color} strokeWidth={2.6} strokeLinecap="round" />
-    </svg>
-  )
-}
-
-/** Compact two-stroke logo used in the 22px top bar (heavier strokes). */
-export function LogoMarkSmall({ size = 22, color = 'var(--accent)' }: GlyphProps) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-label="Tokasi">
-      <path d="M18 12 C 44 20, 44 44, 18 52" fill="none" stroke={color} strokeWidth={4} strokeLinecap="round" />
-      <path d="M26 18 C 42 24, 42 40, 26 46" fill="none" stroke={color} strokeWidth={4} strokeLinecap="round" />
-    </svg>
-  )
+// Match the threaded T on the site, favicon and installed app.
+export function LogoMarkSmall({size=26}:GlyphProps) {
+ return <img src="/tokasi.svg" alt="" width={size} height={size}/>
 }
 
 /** Stitch/thread glyph — dot + curved path (Thread tool, cited-highlight chips). */

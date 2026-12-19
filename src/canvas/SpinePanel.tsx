@@ -73,7 +73,7 @@ export function SpinePanel() {
             style={{
               marginLeft: 'auto',
               font: '400 12px var(--font-sans)',
-              color: 'var(--ink-faint)',
+              color: 'var(--ink-secondary)',
               background: 'none',
               border: 'none',
               padding: 0,
@@ -105,10 +105,10 @@ export function SpinePanel() {
             {row.groupLabel && (
               <div
                 style={{
-                  font: '600 10px var(--font-sans)',
+                  font: '600 12.5px var(--font-sans)',
                   letterSpacing: '.16em',
                   textTransform: 'uppercase',
-                  color: 'var(--ink-faint)',
+                  color: 'var(--ink-secondary)',
                   padding: '10px 2px 4px',
                 }}
               >
@@ -140,7 +140,7 @@ export function SpinePanel() {
           justifyContent: 'space-between',
         }}
       >
-        <span style={{ font: '400 11.5px var(--font-sans)', color: 'var(--ink-secondary)' }}>
+        <span style={{ font: '400 12.5px var(--font-sans)', color: 'var(--ink-secondary)' }}>
           {totalWords(app)} words · {stitchTotal} stitches · {worksCited} works cited
         </span>
         <button
@@ -215,11 +215,11 @@ function SpineRowView({
       {reserved ? (
         <span style={{ width: 8 }} />
       ) : (
-        <DragHandleIcon size={13} color={selected ? 'var(--ink-tertiary)' : 'var(--ink-faintest)'} />
+        <DragHandleIcon size={13} color={selected ? 'var(--ink-secondary)' : 'var(--ink-faintest)'} />
       )}
       <span
         style={{
-          font: '600 10.5px var(--font-mono)',
+          font: '600 12.5px var(--font-mono)',
           color: reserved ? 'var(--ink-faintest)' : 'var(--accent)',
           width: 26,
           flex: 'none',
@@ -230,7 +230,7 @@ function SpineRowView({
       <span
         style={{
           font: `${selected ? 500 : 400} ${reserved ? '12.5px' : '13px'} var(--font-sans)`,
-          color: reserved ? 'var(--ink-faint)' : loose ? 'var(--ink-secondary)' : 'var(--ink)',
+          color: reserved ? 'var(--ink-secondary)' : loose ? 'var(--ink-secondary)' : 'var(--ink)',
           fontStyle: reserved || loose ? 'italic' : 'normal',
           overflow: 'hidden',
           textOverflow: 'ellipsis',
@@ -247,7 +247,7 @@ function SpineRowView({
                 display: 'flex',
                 alignItems: 'center',
                 gap: 4,
-                font: '400 10.5px var(--font-sans)',
+                font: '400 12.5px var(--font-sans)',
                 color: 'var(--accent)',
               }}
             >
@@ -255,7 +255,7 @@ function SpineRowView({
               {stitchCount}
             </span>
           )}
-          <span style={{ font: '400 10.5px var(--font-mono)', color: 'var(--ink-faint)' }}>
+          <span style={{ font: '400 12.5px var(--font-mono)', color: 'var(--ink-secondary)' }}>
             {blockWordCount(block)} w{loose ? ' · loose' : ''}
           </span>
         </span>
@@ -327,7 +327,7 @@ function ExportPopover({ worksCited, onClose }: { worksCited: number; onClose: (
               style={{
                 flex: 1,
                 textAlign: 'center',
-                font: `${sel ? 500 : 400} 11.5px var(--font-sans)`,
+                font: `${sel ? 500 : 400} 12.5px var(--font-sans)`,
                 color: sel ? 'var(--ink)' : 'var(--ink-secondary)',
                 background: sel ? 'var(--paper-block)' : 'transparent',
                 border: sel ? '1px solid var(--border)' : '1px solid transparent',
@@ -399,7 +399,7 @@ function ExportPopover({ worksCited, onClose }: { worksCited: number; onClose: (
         )}
       </div>
 
-      <div style={{ font: '400 11px/1.6 var(--font-sans)', color: 'var(--ink-tertiary)', marginTop: 10 }}>
+      <div style={{ font: '400 12.5px/1.6 var(--font-sans)', color: 'var(--ink-secondary)', marginTop: 10 }}>
         {worksCited} works cited · {app.blocks.filter(b=>!b.reserved&&b.spineIndex===null).length} loose blocks excluded. Check authors, dates and page numbers before submission. PDF uses your print dialog.
       </div>
 

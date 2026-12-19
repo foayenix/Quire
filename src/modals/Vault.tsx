@@ -63,16 +63,25 @@ export function Vault() {
         ' PDF(s). Check your downloads before closing this window.',
     )
   }
-  const close = () => setUI({ overlay: null })
+  useEffect(() => {
+    function escape(e: KeyboardEvent) {
+      if (e.key === 'Escape' && !busy) {
+        e.stopPropagation()
+        setUI({ overlay: null })
+      }
+    }
+    window.addEventListener('keydown', escape, true)
+    return () => window.removeEventListener('keydown', escape, true)
+  }, [busy])
   return (
     <div className="tk-shade">
-      <section className="tk-modal" role="dialog" aria-label="Backups and updates">
+      <section className="tk-modal">
         <header>
           <div>
             <small>TOKASI · {__BUILD__}</small>
             <h2>Backups &amp; updates</h2>
           </div>
-          <button className="tk-btn" disabled={busy} onClick={close}>
+          <button className="tk-btn" disabled={busy} onClick={() => setUI({ overlay: null })}>
             Done
           </button>
         </header>
@@ -116,7 +125,7 @@ export function Vault() {
               Choose a .tokasi file
               <input
                 type="file"
-                hidden
+                className="file-access"
                 accept=".tokasi"
                 onChange={(e) => {
                   const file = e.target.files?.[0]

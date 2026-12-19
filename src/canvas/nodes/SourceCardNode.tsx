@@ -87,7 +87,7 @@ export const SourceCardNode = memo(function SourceCardNode({ id, selected }: Nod
         background: 'var(--paper)',
         border: selected ? 'var(--selection-border)' : '1px solid var(--border)',
         borderRadius: 8,
-        padding: selected ? '12.5px 14.5px' : '13px 15px',
+        padding: selected ? '10.5px 13.5px' : '11px 14px',
         boxShadow: selected ? 'var(--selection-glow)' : 'var(--shadow-resting)',
         opacity: unspent ? 0.55 : 1,
       }}
@@ -111,11 +111,11 @@ export const SourceCardNode = memo(function SourceCardNode({ id, selected }: Nod
           {voicePill}
         </div>
       )}
-      <div style={{ font: '600 13.5px/1.3 var(--font-serif)', color: 'var(--ink)' }}>{source.title}</div>
-      <div style={{ font: '400 11px var(--font-sans)', color: 'var(--ink-secondary)', marginTop: 2 }}>
+      <div style={{ font: '600 15px/1.3 var(--font-serif)', color: 'var(--ink)' }}>{source.title}</div>
+      <div style={{ font: '400 13px var(--font-sans)', color: 'var(--ink-secondary)', marginTop: 2 }}>
         {source.authors} · {source.year}
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 10 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 7 }}>
         <div
           style={{
             width: 8,
@@ -125,7 +125,7 @@ export const SourceCardNode = memo(function SourceCardNode({ id, selected }: Nod
             border: '1px solid rgba(42,37,30,.15)',
           }}
         />
-        <div style={{ font: '400 10.5px var(--font-sans)', color: 'var(--ink-tertiary)' }}>
+        <div style={{ font: '400 12.5px var(--font-sans)', color: 'var(--ink-secondary)' }}>
           {highlights} highlight{highlights === 1 ? '' : 's'}
           {cited > 0 && ` · ${cited} cited`}
         </div>

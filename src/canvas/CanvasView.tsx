@@ -30,7 +30,7 @@ import { useMapMode } from './mapMode'
 import { BlockEditor } from '../modals/BlockEditor'
 import { beginImport } from '../modals/ImportModal'
 import { ViewportPortal } from '@xyflow/react'
-import { OnboardingWelcome, OnboardingCoach, OnboardingPayoff } from '../onboarding/Onboarding'
+import { OnboardingCoach, OnboardingPayoff } from '../onboarding/Onboarding'
 import { ThreadLayer, clearStitchSelection } from './ThreadLayer'
 import { DragCiteLayer } from './DragCiteLayer'
 
@@ -135,6 +135,7 @@ function CanvasInner() {
   // Esc clears selection and the active tool.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (getState().ui.overlay || getState().ui.onboardingStep===1) return
       if (e.key === 'Escape') {
         if (getState().ui.panel) {
           setUI({ panel: null })
@@ -307,7 +308,7 @@ function CanvasInner() {
         <EmptyState onWriteBlock={addBlock} onImport={() => setUI({ overlay: 'import' })} />
       )}
 
-      <OnboardingWelcome />
+
       <OnboardingPayoff />
 
       <Toolbar

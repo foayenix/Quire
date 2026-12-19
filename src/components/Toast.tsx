@@ -15,7 +15,7 @@ export function Toast() {
   if (!toast) return null
   return (
     <div
-      className="q-fade-in"
+      className="q-fade-in" role="status"
       style={{
         position: 'absolute',
         bottom: 76,
@@ -25,11 +25,11 @@ export function Toast() {
         border: '1px solid var(--border)',
         borderRadius: 99,
         padding: '8px 18px',
-        font: '400 12px var(--font-sans)',
+        font: '400 14px var(--font-sans)',
         color: 'var(--ink-secondary)',
         boxShadow: 'var(--shadow-popover)',
-        zIndex: 80,
-        maxWidth: 520,
+        zIndex: 220,
+        width: "max-content", maxWidth: "min(90vw,520px)",
         textAlign: 'center',
         pointerEvents: 'none',
       }}

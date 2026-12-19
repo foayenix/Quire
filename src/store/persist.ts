@@ -120,12 +120,13 @@ function freshUI(thesis: Thesis) {
   setUI({
     view: 'canvas' as const,
     onboardingStep: null,
+    returnToDesk: undefined,
     readerSourceId: null,
     savedViewport: null,
     activeTool: null,
     selection: null,
     panel: null,
-    overlay: null,
+    overlay: matchMedia('(max-width:720px)').matches ? 'desk' : null,
     dark: thesis.appearance === 'dark',
     zoom: thesis.viewport.zoom,
     dragCite: null,
@@ -289,6 +290,7 @@ async function hydrate() {
     })
     return
   }
+  if (!getState().ui.onboardingStep && matchMedia('(max-width:720px)').matches) setUI({ overlay: 'desk' })
   if (new URLSearchParams(location.search).has('account')) setUI({ overlay: 'vault' })
   lastSaved = requested = fingerprint()
   setState({ hydrated: true })

@@ -44,7 +44,7 @@ export const WritingBlockNode = memo(function WritingBlockNode({ id, selected }:
             padding: '7px 8px',
           }}
         >
-          {!isLoose && <div style={{ font: '600 8px var(--font-mono)', color: 'var(--ink-faint)' }}>{kicker}</div>}
+          {!isLoose && <div style={{ font: '600 8px var(--font-mono)', color: 'var(--ink-secondary)' }}>{kicker}</div>}
           {Array.from({ length: lines }).map((_, i) => (
             <div
               key={i}
@@ -154,17 +154,17 @@ export const WritingBlockNode = memo(function WritingBlockNode({ id, selected }:
       )}
       <div
         style={{
-          font: '600 10px var(--font-sans)',
-          letterSpacing: '.14em',
+          font: '600 11.5px var(--font-sans)',
+          letterSpacing: '.09em',
           textTransform: 'uppercase',
-          color: 'var(--ink-faint)',
+          color: 'var(--ink-secondary)',
         }}
       >
         {block.kicker}
       </div>
       <div
         style={{
-          font: '400 13.5px/1.7 var(--font-serif)',
+          font: '400 15px/1.55 var(--font-serif)',
           color: loose ? 'var(--ink-secondary)' : 'var(--ink-prose)',
           marginTop: 8,
           textWrap: 'pretty',
@@ -195,7 +195,7 @@ export const WritingBlockNode = memo(function WritingBlockNode({ id, selected }:
                 {s.text}
               </span>
               {fns?.map((n) => (
-                <sup key={n} style={{ font: '500 9px var(--font-sans)', color: 'var(--accent)' }}>
+                <sup key={n} style={{ font: '500 11px var(--font-sans)', color: 'var(--accent)' }}>
                   &nbsp;{n}
                 </sup>
               ))}
@@ -205,8 +205,8 @@ export const WritingBlockNode = memo(function WritingBlockNode({ id, selected }:
       </div>
       <div
         style={{
-          font: '400 10.5px var(--font-sans)',
-          color: 'var(--ink-faint)',
+          font: '400 12.5px var(--font-sans)',
+          color: 'var(--ink-secondary)',
           textAlign: 'right',
           marginTop: 8,
         }}

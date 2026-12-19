@@ -1,3 +1,4 @@
+import { ThreadDemo } from './ThreadDemo'
 import { cloud, desktop } from './cloud/config'
 import { useEffect, useState } from 'react'
 import './styles/landing.css'
@@ -62,24 +63,22 @@ function Plate() {
     <figure className={'plate phase' + step}>
       <div className="sheet under" />
       <div className="sheet botany">
-        <div className="spec">
-          WOODLAND SURVEY <span>PL. IV</span>
-        </div>
+        <div className="spec">Woodland survey</div>
         <Fern />
-        <em>Woodland ferns</em>
+
         <div className="lines" />
         <div className="lines mid" />
       </div>
       <div className="slip">
         <div className="spec">
-          FIELD NOTES <span>P. 14</span>
+          Field notes <span>p. 14</span>
         </div>
         <p>
           “<mark>Eight of the ten plots</mark> under tree cover contained ferns.”
         </p>
       </div>
       <div className="sheet claim">
-        <div className="spec">§ 2.1 &nbsp; FINDINGS</div>
+        <div className="spec">Findings</div>
         <p>
           Ferns appeared in most of the shaded plots.<sup>1</sup>
         </p>
@@ -99,7 +98,6 @@ function Plate() {
         <circle cx="546" cy="378" r="5" fill="currentColor" />
       </svg>
       <figcaption>
-        <span>FIG. 01</span>{' '}
         {['A passage and its claim', 'Highlight the source', 'Cite it in your own words'][step]}{' '}
         <button aria-label="Next illustration" onClick={() => pick((step + 1) % 3)}>
           →
@@ -127,7 +125,7 @@ export function Landing() {
           Tokasi
         </a>
         <nav>
-          <a href="#workspace">Workspace</a>
+          <a href="#workspace">Live demo</a>
           <a href="#ownership">Backups</a>
           <a href="#access">Pricing</a>
           <a href="#help">FAQ</a>
@@ -140,7 +138,7 @@ export function Landing() {
         <section className="wrap hero">
           <div className="lead">
             <div className="kicker">
-              <b /> RESEARCH &amp; WRITING &nbsp; / &nbsp; BETA
+              <b /> Research &amp; writing · Beta
             </div>
             <h1>
               Every claim
@@ -156,43 +154,18 @@ export function Landing() {
                 Try Tokasi free <span>→</span>
               </a>
               <a className="text-link" href="#workspace">
-                How it works ↓
+                Try the demo ↓
               </a>
             </div>
             <small>No account needed &nbsp; · &nbsp; Saved on this device</small>
           </div>
           <Plate />
         </section>
-        <section id="workspace" className="wrap section">
-          <div className="kicker">01 &nbsp; / &nbsp; THE WORKSPACE</div>
-          <h2>From a marked page to a manuscript.</h2>
-          <div className="steps">
-            {[
-              [
-                'Read',
-                'Import a PDF or bring references from Zotero. Highlight a passage, add a note and pin it beside your draft.',
-              ],
-              [
-                'Connect',
-                'Drag a thread to a sentence. Mark whether the source supports or contradicts it. Revisit the evidence when you revise.',
-              ],
-              [
-                'Write',
-                'Reorder sections on the Spine and review your argument in one continuous draft. Export to Word or LaTeX, or print to PDF.',
-              ],
-            ].map(([h, p], i) => (
-              <article key={h}>
-                <i>0{i + 1}</i>
-                <h3>{h}</h3>
-                <p>{p}</p>
-              </article>
-            ))}
-          </div>
-        </section>
+        <ThreadDemo />
         <section id="ownership">
           <div className="wrap section divided">
             <div>
-              <div className="kicker">02 &nbsp; / &nbsp; YOUR LIBRARY</div>
+              <div className="kicker">Your library</div>
               <h2>
                 Take your work
                 <br />
@@ -215,7 +188,7 @@ export function Landing() {
           </div>
         </section>
         <section id="access" className="wrap section">
-          <div className="kicker">03 &nbsp; / &nbsp; ACCESS</div>
+          <div className="kicker">Pricing</div>
           <h2>Start for free.</h2>
           <div className="steps plans">
             <article>
@@ -266,7 +239,7 @@ export function Landing() {
         </section>
         <section id="help" className="wrap section divided">
           <div>
-            <div className="kicker">04 &nbsp; / &nbsp; FAQ</div>
+            <div className="kicker">FAQ</div>
             <h2>Before you begin.</h2>
           </div>
           <div>

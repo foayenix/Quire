@@ -1,14 +1,30 @@
-import { useState } from 'react'
+import { AddReference, WritingField } from './DraftTools'
+import { SavedIndicator } from '../canvas/SavedIndicator'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { setState, setUI, useApp, newId } from '../store'
-import { spineBlocks } from '../model/derive'
+import { footnoteNumbers, spineBlocks } from '../model/derive'
 import { editBlock } from '../model/edit'
 import { openReader } from '../reader/openReader'
 import type { Stitch } from '../model/types'
 
 export function Desk() {
   const a = useApp()
-  const [tab, select] = useState('Manuscript'),
-    [filter, search] = useState('')
+  const [tab, select] = useState(a.ui.returnToDesk?.tab || 'Manuscript'),
+    [filter, search] = useState(a.ui.returnToDesk?.filter || '')
+  const [reading, read] = useState(false)
+  const scroll = useRef<HTMLDivElement>(null)
+  const back = useRef(a.ui.returnToDesk)
+  const numbers = footnoteNumbers(a)
+  useLayoutEffect(() => {
+    if (scroll.current) scroll.current.scrollTop = back.current?.scroll || 0
+    if (back.current) setUI({ returnToDesk: undefined })
+    back.current = undefined
+  }, [tab])
+  function evidence(sentence: string) {
+    select('Evidence')
+    search(sentence.trim())
+    if (scroll.current) scroll.current.scrollTop = 0
+  }
   const ordered = spineBlocks(a).filter((b) => !b.reserved)
   const all = ordered.concat(a.blocks.filter((b) => !b.reserved && b.spineIndex === null))
   const linked = a.stitches.filter((st) => st.reviewText)
@@ -41,7 +57,7 @@ export function Desk() {
         <button
           className="tk-link"
           onClick={() => {
-            setUI({ overlay: null })
+            setUI({ overlay: null, returnToDesk: { tab, filter, scroll: scroll.current?.scrollTop || 0 } })
             openReader(st.sourceId, st.highlightId)
           }}
         >
@@ -94,63 +110,129 @@ export function Desk() {
   }
   return (
     <div className="tk-shade">
-      <section className="tk-modal wide" role="dialog" aria-label="Writing desk">
+      <section className="tk-modal wide writing-desk">
         <header>
-          <div>
-            <small>{a.thesis.title || 'UNTITLED THESIS'}</small>
-            <h2>{tab}</h2>
+          <div className="desk-name">
+            <input
+              aria-label="Name your project"
+              placeholder="Untitled thesis"
+              value={a.thesis.title}
+              onChange={(e) => setState({ thesis: { ...a.thesis, title: e.target.value } })}
+            />
+            <SavedIndicator />
           </div>
+          {tab === 'Manuscript' && all.length > 0 && (
+            <button className="tk-link" onClick={() => read(!reading)}>
+              {reading ? 'Edit' : 'Read'}
+            </button>
+          )}
           <button className="tk-btn" onClick={() => setUI({ overlay: null })}>
-            Close
+            <span className="on-phone">Canvas</span>
+            <span className="on-desktop">Close</span>
           </button>
         </header>
         <nav>
           {['Manuscript', 'Evidence', 'Defence'].map((t) => (
-            <button key={t} className={'tk-btn ' + (tab === t ? 'primary' : '')} onClick={() => select(t)}>
+            <button
+              key={t}
+              aria-pressed={tab === t}
+              className={'tk-btn ' + (tab === t ? 'primary' : '')}
+              onClick={() => {
+                select(t)
+                search('')
+              }}
+            >
               {t}
             </button>
           ))}
           <button className="tk-btn" onClick={() => setUI({ overlay: null, panel: 'spine' })}>
-            Spine &amp; export
+            <span className="on-phone">Export</span>
+            <span className="on-desktop">Spine &amp; export</span>
           </button>
         </nav>
-        <div className="tk-scroll">
+        <div className="tk-scroll" ref={scroll}>
           {linked.length > 0 && (
             <section>
               <h3>{linked.length} citation links to check</h3>
               {linked.map(link)}
             </section>
           )}
-          {tab === 'Manuscript' ? (
+          {tab === 'Manuscript' && reading ? (
+            <article className="read-page">
+              {all.map((b) => (
+                <section key={b.id}>
+                  {b.spineIndex === null && <small>Loose note · excluded from export</small>}
+                  <h3>{b.kicker}</h3>
+                  <p>
+                    {b.sentences.map((s) => (
+                      <span key={s.id}>
+                        {s.text.trimEnd()}
+                        {a.stitches
+                          .filter((st) => st.sentenceId === s.id)
+                          .map((st) => (
+                            <button
+                              key={st.id}
+                              className="read-cite"
+                              aria-label={'Show evidence for ' + s.text}
+                              onClick={() => evidence(s.text)}
+                            >
+                              {numbers.get(st.id) ?? '↗'}
+                            </button>
+                          ))}
+                        {s.text.slice(s.text.trimEnd().length)}
+                      </span>
+                    ))}
+                  </p>
+                </section>
+              ))}
+            </article>
+          ) : tab === 'Manuscript' ? (
             <>
-              <p>
-                Write in reading order. Loose notes are listed last and excluded from export. Use @ in the canvas
-                editor to add references.
-              </p>
+              {all.length === 0 ? (
+                <div className="start-draft">
+                  <h3>Begin your manuscript</h3>
+                  <p>
+                    Add a section to write your first paragraph. You can import papers and arrange them on the
+                    canvas at any time.
+                  </p>
+                </div>
+              ) : (
+                <p className="on-desktop">
+                  Write in reading order. Loose notes are excluded from export. Choose Cite to link a sentence to a
+                  source.
+                </p>
+              )}
               {all.map((b) => (
                 <div className="draft" key={b.id}>
                   {b.spineIndex === null && <small>LOOSE NOTE</small>}
-                  <input
+                  <WritingField
+                    className="section-title"
                     aria-label="Heading"
+                    placeholder="Section heading"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        ;(e.currentTarget.nextElementSibling as HTMLElement)?.focus()
+                      }
+                    }}
                     value={b.kicker}
                     onChange={(e) => editBlock(b.id, b.sentences.map((t) => t.text).join(''), e.target.value)}
                   />
-                  <textarea
+                  <WritingField
                     aria-label="Manuscript text"
-                    rows={Math.max(3, Math.ceil(b.sentences.reduce((n, t) => n + t.text.length, 0) / 68))}
                     placeholder="Write your argument…"
                     value={b.sentences.map((t) => t.text).join('')}
                     onChange={(e) => editBlock(b.id, e.target.value, b.kicker)}
                   />
                   <div className="refs">
+                    <AddReference block={b} />
                     {a.stitches
                       .filter((x) => x.blockId === b.id)
                       .map((st) => (
                         <button
                           key={st.id}
                           onClick={() => {
-                            select('Evidence')
-                            search(b.sentences.find((t) => t.id === st.sentenceId)?.text || '')
+                            evidence(b.sentences.find((t) => t.id === st.sentenceId)?.text || '')
                           }}
                           className="tk-link"
                         >
@@ -162,7 +244,7 @@ export function Desk() {
               ))}
               <button
                 className="tk-btn"
-                onClick={() =>
+                onClick={() => {
                   setState({
                     blocks: [
                       ...a.blocks,
@@ -176,7 +258,12 @@ export function Desk() {
                       },
                     ],
                   })
-                }
+                  requestAnimationFrame(() =>
+                    scroll.current
+                      ?.querySelector<HTMLTextAreaElement>('.draft:last-of-type .section-title')
+                      ?.focus(),
+                  )
+                }}
               >
                 + Add section
               </button>

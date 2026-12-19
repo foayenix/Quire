@@ -1,3 +1,5 @@
+import { FocusScope } from './components/FocusScope'
+import { OnboardingWelcome } from './onboarding/Onboarding'
 import { PdfReader } from './reader/PdfReader'
 import { Desk } from './modals/Desk'
 import { Vault } from './modals/Vault'
@@ -48,7 +50,8 @@ export default function App() {
         setUI({ overlay: null })
         return
       }
-      if (getState().ui.editingBlockId || getState().ui.overlay === 'vault') return
+      if (getState().ui.onboardingStep === 1 || getState().ui.editingBlockId || getState().ui.overlay === 'vault')
+        return
       if ((e.metaKey || e.ctrlKey) && e.key === ',') {
         e.preventDefault()
         const { ui } = getState()
@@ -65,6 +68,17 @@ export default function App() {
   }, [])
 
   // dark mode is scoped to Canvas + Reader; overlays map to the surface they sit over
+  const overlay = app.ui.overlay ?? (app.ui.onboardingStep === 1 ? 'welcome' : null)
+  const names = {
+    welcome: 'Welcome to Tokasi',
+    vault: 'Backups and updates',
+    desk: 'Writing desk',
+    settings: 'Settings',
+    search: 'Search',
+    help: 'Help',
+    import: 'New source',
+    export: 'Export',
+  }
   const dark = app.ui.dark && app.ui.view !== 'library'
 
   // quiet while the saved thesis unfolds from IndexedDB
@@ -81,38 +95,57 @@ export default function App() {
       </div>
     )
   if (!app.hydrated) {
-    return <div style={{ height: '100%', background: 'var(--field)' }} />
+    return (
+      <div className="opening" role="status">
+        <img src="/tokasi.svg" width="42" height="42" alt="" /> Opening your library…
+      </div>
+    )
   }
 
   return (
     <div data-theme={dark ? 'dark' : undefined} style={{ position: 'relative', height: '100%' }}>
-      {app.ui.view === 'reader' && app.ui.readerSourceId ? (
-        paper?.fileId ? (
-          <PdfReader key={paper.id} source={paper} />
+      <div style={{ height: '100%' }}>
+        {app.ui.view === 'reader' && app.ui.readerSourceId ? (
+          paper?.fileId ? (
+            <PdfReader key={paper.id} source={paper} />
+          ) : (
+            <ReaderView />
+          )
+        ) : app.ui.view === 'library' ? (
+          <LibraryView />
         ) : (
-          <ReaderView />
-        )
-      ) : app.ui.view === 'library' ? (
-        <LibraryView />
-      ) : (
-        // keyed by thesis so a canvas switch remounts React Flow at that thesis's viewport
-        <CanvasView key={app.thesis.id} />
+          // keyed by thesis so a canvas switch remounts React Flow at that thesis's viewport
+          <CanvasView key={app.thesis.id} />
+        )}
+      </div>
+      {overlay && (
+        <FocusScope key={overlay} label={names[overlay]}>
+          {overlay === 'welcome' && <OnboardingWelcome />}
+          {app.ui.overlay === 'search' && <SearchPalette />}
+          {app.ui.overlay === 'settings' && <SettingsModal />}
+          {app.ui.overlay === 'import' && <ImportModal />}
+          {app.ui.overlay === 'help' && <HelpModal />}
+          {app.ui.overlay === 'vault' && <Vault />}
+          {app.ui.overlay === 'desk' && <Desk />}
+          <SaveError />
+        </FocusScope>
       )}
-      {app.ui.overlay === 'search' && <SearchPalette />}
-      {app.ui.overlay === 'settings' && <SettingsModal />}
-      {app.ui.overlay === 'import' && <ImportModal />}
-      {app.ui.overlay === 'help' && <HelpModal />}
-      {app.ui.overlay === 'vault' && <Vault />}
-      {app.ui.overlay === 'desk' && <Desk />}
-      {app.ui.saveFailed && (
-        <div role="alert" className="save-error">
-          Changes could not be saved. Keep this window open and check your storage.{' '}
-          <button className="tk-btn" onClick={() => void flushSave().catch(() => {})}>
-            Retry
-          </button>
-        </div>
-      )}
+      {!overlay && <SaveError />}
       <Toast />
     </div>
+  )
+}
+
+function SaveError() {
+  const app = useApp()
+  return (
+    app.ui.saveFailed && (
+      <div role="alert" className="save-error">
+        Changes could not be saved. Keep this window open and check your storage.{' '}
+        <button className="tk-btn" onClick={() => void flushSave().catch(() => {})}>
+          Retry
+        </button>
+      </div>
+    )
   )
 }

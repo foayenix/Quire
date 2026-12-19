@@ -295,7 +295,7 @@ export function SearchPalette() {
 export function useSearchShortcut() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if(getState().ui.editingBlockId||getState().ui.overlay==='vault')return
+      if(getState().ui.onboardingStep===1||getState().ui.editingBlockId||getState().ui.overlay==='vault')return
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
         const { ui } = getState()

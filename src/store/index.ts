@@ -35,6 +35,7 @@ export interface DragCite {
 }
 
 export interface UIState {
+  returnToDesk?:{filter:string;tab:string;scroll:number}
   startupError?: string
   saving?: boolean
   saveFailed?: boolean

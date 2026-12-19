@@ -33,17 +33,13 @@ export function ReaderView() {
   // Esc dismisses the selection popover, then leaves the Reader
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      if (getState().ui.overlay) return // an overlay owns Esc
-      setPopover((p) => {
-        if (p) return null
-        closeReader()
-        return null
-      })
+      if (getState().ui.overlay || e.key !== 'Escape') return
+      if(popover)setPopover(null)
+      else closeReader()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [popover])
 
   // mark source as read
   useEffect(() => {
@@ -55,6 +51,9 @@ export function ReaderView() {
     })
   }, [source?.id])
 
+  useEffect(()=>{
+    if(app.ui.readerHighlightId)document.querySelector('.source-reader [data-current-passage]')?.scrollIntoView({block:'nearest'})
+  },[app.ui.readerHighlightId])
   if (!source) return null
 
   const stitchedCount = highlights.filter((h) => stitchByHighlight.has(h.id)).length
@@ -121,7 +120,7 @@ export function ReaderView() {
 
   return (
     <div
-      data-theme={app.ui.dark ? 'dark' : undefined}
+      className="source-reader" data-theme={app.ui.dark ? 'dark' : undefined}
       style={{
         position: 'relative',
         height: '100%',
@@ -162,14 +161,14 @@ export function ReaderView() {
             }}
           >
             <ChevronLeftIcon color="var(--ink-secondary)" />
-            <span>Canvas</span>
+            <span>{app.ui.returnToDesk?'Manuscript':'Canvas'}</span>
           </button>
           <span style={{ width: 1, height: 16, background: 'var(--border)' }} />
           <span style={{ font: '500 15px var(--font-serif)', color: 'var(--ink)' }}>{source.title}</span>
           <span style={{ font: '400 12.5px var(--font-sans)', color: 'var(--ink-secondary)' }}>
             {source.authors} · {source.year}
           </span>
-          <span style={{ font: '400 11px var(--font-mono)', color: 'var(--ink-faint)' }}>{source.citationKey}</span>
+          <span style={{ font: '400 12.5px var(--font-mono)', color: 'var(--ink-secondary)' }}>{source.citationKey}</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <span style={{ font: '400 12.5px var(--font-sans)', color: 'var(--ink-secondary)' }}>
@@ -177,7 +176,7 @@ export function ReaderView() {
           </span>
           <ThemeToggle />
           <button
-            onClick={() => setUI({ view: 'canvas', focusObjectId: source.id, readerSourceId: null })}
+            onClick={() => setUI({ view: 'canvas', focusObjectId: source.id, readerSourceId: null,returnToDesk:undefined })}
             style={{
               font: '500 12.5px var(--font-sans)',
               color: 'var(--accent)',
@@ -208,10 +207,10 @@ export function ReaderView() {
         >
           <div
             style={{
-              font: '600 10.5px var(--font-sans)',
+              font: '600 12.5px var(--font-sans)',
               letterSpacing: '.14em',
               textTransform: 'uppercase',
-              color: 'var(--ink-tertiary)',
+              color: 'var(--ink-secondary)',
               marginBottom: 10,
             }}
           >
@@ -265,18 +264,18 @@ export function ReaderView() {
               )
             })
           ) : (
-            <div style={{ font: '400 12px/1.55 var(--font-sans)', color: 'var(--ink-faint)' }}>
+            <div style={{ font: '400 12px/1.55 var(--font-sans)', color: 'var(--ink-secondary)' }}>
               No pages attached yet.
             </div>
           )}
-          <div style={{ marginTop: 'auto', font: '400 11px/1.55 var(--font-sans)', color: 'var(--ink-faint)' }}>
+          <div style={{ marginTop: 'auto', font: '400 12.5px/1.55 var(--font-sans)', color: 'var(--ink-secondary)' }}>
             Yellow ticks are your highlights, section by section.
           </div>
         </div>
 
         {/* page */}
         <div
-          ref={scrollRef}
+          className="source-page" ref={scrollRef}
           style={{ flex: 1, display: 'flex', justifyContent: 'center', overflowY: 'auto', padding: '0 24px' }}
           onScroll={(e) => {
             if (!content) return
@@ -318,15 +317,15 @@ export function ReaderView() {
             >
               <span
                 style={{
-                  font: '400 10.5px var(--font-sans)',
+                  font: '400 12.5px var(--font-sans)',
                   letterSpacing: '.14em',
                   textTransform: 'uppercase',
-                  color: 'var(--ink-faint)',
+                  color: 'var(--ink-secondary)',
                 }}
               >
                 {content?.runningHeader ?? source.publisher ?? source.title}
               </span>
-              <span style={{ font: '400 10.5px var(--font-mono)', color: 'var(--ink-faint)' }}>
+              <span style={{ font: '400 12.5px var(--font-mono)', color: 'var(--ink-secondary)' }}>
                 {content?.sections[activeSection]?.page ?? ''}
               </span>
             </div>
@@ -337,10 +336,10 @@ export function ReaderView() {
                   {i > 0 && (
                     <div
                       style={{
-                        font: '600 10.5px var(--font-sans)',
+                        font: '600 12.5px var(--font-sans)',
                         letterSpacing: '.14em',
                         textTransform: 'uppercase',
-                        color: 'var(--ink-faint)',
+                        color: 'var(--ink-secondary)',
                         margin: '34px 0 8px',
                       }}
                     >
@@ -361,7 +360,7 @@ export function ReaderView() {
               ))
             ) : (
               <div style={{ font: '400 15px/1.85 var(--font-serif)', color: 'var(--ink-secondary)' }}>
-                No PDF attached. You can still cite this reference from the canvas.
+                No PDF attached. You can still cite this reference from your manuscript.
                 <p>{source.authors} · {source.year}</p><label className="tk-btn">Attach PDF<input hidden type="file" accept=".pdf" onChange={async e=>{
                  const f=e.target.files?.[0];if(!f)return
                  const thesisId=app.thesis.id
@@ -415,10 +414,10 @@ export function ReaderView() {
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
             <span
               style={{
-                font: '600 10.5px var(--font-sans)',
+                font: '600 12.5px var(--font-sans)',
                 letterSpacing: '.14em',
                 textTransform: 'uppercase',
-                color: 'var(--ink-tertiary)',
+                color: 'var(--ink-secondary)',
               }}
             >
               Highlights · {highlights.length}
@@ -429,8 +428,8 @@ export function ReaderView() {
                   key={f}
                   onClick={() => setFilter(f)}
                   style={{
-                    font: `${filter === f ? 500 : 400} 11.5px var(--font-sans)`,
-                    color: filter === f ? 'var(--ink)' : 'var(--ink-tertiary)',
+                    font: `${filter === f ? 500 : 400} 12.5px var(--font-sans)`,
+                    color: filter === f ? 'var(--ink)' : 'var(--ink-secondary)',
                     borderBottom: filter === f ? '1.5px solid var(--accent)' : '1.5px solid transparent',
                     paddingBottom: 2,
                     background: 'none',
@@ -458,15 +457,15 @@ export function ReaderView() {
             />
           ))}
 
-          <div style={{ font: '400 11px/1.55 var(--font-sans)', color: 'var(--ink-faint)', marginTop: 'auto' }}>
-            Drag any chip onto the canvas to stitch it into a block.
+          <div style={{ font: '400 12.5px/1.55 var(--font-sans)', color: 'var(--ink-secondary)', marginTop: 'auto' }}>
+            Choose Cite in your manuscript to link a passage to a sentence.
           </div>
         </div>
       </div>
 
       {/* page indicator */}
       {content && (
-        <div
+        <div className="page-number"
           style={{
             position: 'absolute',
             bottom: 20,
@@ -476,7 +475,7 @@ export function ReaderView() {
             border: '1px solid var(--border)',
             borderRadius: 99,
             padding: '6px 16px',
-            font: '400 11.5px var(--font-mono)',
+            font: '400 12.5px var(--font-mono)',
             color: 'var(--ink-secondary)',
             boxShadow: '0 2px 8px rgba(42,37,30,.08)',
             zIndex: 3,
@@ -594,7 +593,7 @@ function SelectionPopover({
         display: 'flex',
         alignItems: 'center',
         gap: 6,
-        font: '400 11px var(--font-sans)',
+        font: '400 12.5px var(--font-sans)',
         color: 'var(--ink-secondary)',
         padding: '4px 11px',
         background: 'transparent',
@@ -638,7 +637,7 @@ function SelectionPopover({
           Highlight
         </>,
         onHighlight,
-        { font: '500 11px var(--font-sans)', color: 'var(--ink)', background: 'rgba(242,225,156,.6)' },
+        { font: '500 12.5px var(--font-sans)', color: 'var(--ink)', background: 'rgba(242,225,156,.6)' },
       )}
       {seg('Note', onNote)}
       {seg(
@@ -673,6 +672,7 @@ function HighlightChip({
   const quoted = `“…${highlight.text.replace(/^…+|…+$/g, '')}…”`
   return (
     <div
+      data-current-passage={selected||undefined}
       onClick={onSelect}
       style={{
         background: 'var(--paper)',
@@ -684,7 +684,7 @@ function HighlightChip({
         flex: 'none',
       }}
     >
-      <div style={{ font: 'italic 400 12.5px/1.6 var(--font-serif)', color: 'var(--quote-ink)' }}>{quoted}</div>
+      <div style={{ font: 'italic 400 15px/1.5 var(--font-serif)', color: 'var(--quote-ink)' }}>{quoted}</div>
       {(highlight.note || editingNote) && (
         <div
           style={{
@@ -711,7 +711,7 @@ function HighlightChip({
               style={{
                 width: '100%',
                 minHeight: 40,
-                font: '400 11.5px/1.55 var(--font-sans)',
+                font: '400 12.5px/1.55 var(--font-sans)',
                 color: 'var(--ink-secondary)',
                 border: 'none',
                 background: 'transparent',
@@ -721,14 +721,14 @@ function HighlightChip({
               }}
             />
           ) : (
-            <div style={{ font: '400 11.5px/1.55 var(--font-sans)', color: 'var(--ink-secondary)' }}>
+            <div style={{ font: '400 12.5px/1.55 var(--font-sans)', color: 'var(--ink-secondary)' }}>
               {highlight.note}
             </div>
           )}
         </div>
       )}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
-        <span style={{ font: '400 10px var(--font-sans)', color: 'var(--ink-tertiary)' }}>
+        <span style={{ font: '400 12.5px var(--font-sans)', color: 'var(--ink-secondary)' }}>
           p. {highlight.page}
           {highlight.note ? ' · note' : ''}
         </span>
@@ -738,7 +738,7 @@ function HighlightChip({
               display: 'flex',
               alignItems: 'center',
               gap: 5,
-              font: '500 10.5px var(--font-sans)',
+              font: '500 12.5px var(--font-sans)',
               color: 'var(--accent)',
             }}
           >
@@ -764,7 +764,7 @@ function HighlightChip({
               setUI({ view: 'canvas', readerSourceId: null })
             }}
             style={{
-              font: '500 10.5px var(--font-sans)',
+              font: '500 12.5px var(--font-sans)',
               color: 'var(--accent)',
               background: 'none',
               border: 'none',
@@ -774,7 +774,7 @@ function HighlightChip({
             Place on canvas →
           </button>
         ) : (
-          <span style={{ font: '400 10.5px var(--font-sans)', color: 'var(--ink-faint)' }}>not stitched</span>
+          <span style={{ font: '400 12.5px var(--font-sans)', color: 'var(--ink-secondary)' }}>not stitched</span>
         )}
       </div>
     </div>

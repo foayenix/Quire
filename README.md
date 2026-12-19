@@ -4,11 +4,12 @@ Every claim has a source. Tokasi is a local-first writing workspace for connecti
 
 ## Run the beta
 
-Use Node 22 or 24. Run `npm ci`, then `npm run dev`. The root shows the website. Open `/?app` for the workspace. For offline use, build with `npm run build` and serve `dist` at the root of a stable HTTPS origin or run `npm run preview` on localhost. Development mode intentionally skips service workers.
+Use Node 22 or 24. Run `npm ci`, then `npm run dev`. The root shows the website. Open /#workspace to try the interactive citation example. Its data lives only in that page. Open `/?app` for the workspace. For offline use, build with `npm run build` and serve `dist` at the root of a stable HTTPS origin or run `npm run preview` on localhost. Development mode intentionally skips service workers.
 
 - Try the illustrative sample or start empty. Double-click a source to read its PDF. On a text PDF, select words, choose Highlight and optionally add a note. Image-only PDFs need OCR elsewhere.
 - Import a collection from Zotero by exporting BibTeX, RIS or CSL JSON. This copies metadata, with up to 1,000 items per import. Attach PDFs separately.
 - Choose Add block, write and type @. Press Tab on a source for highlights, Enter to cite and Done to finish. You can also use Thread and drag a card onto a sentence.
+- On phones the manuscript opens first. Choose Read for a continuous view, Edit to write, or Canvas to arrange sources. In a paragraph choose Cite, select a sentence, source and optional highlighted passage, then choose Add citation. Follow a citation through Evidence to see the source.
 - Manuscript shows the continuous draft. Evidence shows the relationships you assigned. Defence offers rehearsal questions based on those links. Review prompts are heuristics. Verify the original paper and every citation. Optional Ollama integration is off by default.
 - Check revised claims. Confirm, move or unlink the citation. Reorder on the Spine and export Word, LaTeX or print to PDF. Check metadata, author parsing, punctuation and formatting before submission. PDF locators count file pages. Chicago uses notes, APA and MLA use inline references.
 - Open Backups for app updates, free local recovery and the monthly guide.

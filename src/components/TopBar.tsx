@@ -48,7 +48,7 @@ export function TopBar({
                 <span style={{ width: 1, height: 16, background: 'var(--border)' }} />
                 {onTitleChange ? (
                   <input
-                    className="q-title-input"
+                    aria-label="Project title" className="q-title-input"
                     value={titlePlaceholder ? '' : title}
                     placeholder="Untitled thesis"
                     onChange={(e) => onTitleChange(e.target.value)}
@@ -58,7 +58,7 @@ export function TopBar({
                     }}
                     title="Name this thesis"
                     style={{
-                      font: '400 12.5px var(--font-sans)',
+                      font: '400 14px var(--font-sans)',
                       color: 'var(--ink-secondary)',
                       background: 'transparent',
                       border: 'none',
@@ -71,7 +71,7 @@ export function TopBar({
                 ) : (
                   <span
                     style={{
-                      font: '400 12.5px var(--font-sans)',
+                      font: '400 14px var(--font-sans)',
                       color: titlePlaceholder ? 'var(--ink-faint)' : 'var(--ink-secondary)',
                     }}
                   >
@@ -97,13 +97,13 @@ export function TopBarText({
   onClick?: () => void
 }) {
   if (!onClick) {
-    return <span style={{ font: '400 12.5px var(--font-sans)', color: 'var(--ink-secondary)' }}>{children}</span>
+    return <span style={{ font: '400 14px var(--font-sans)', color: 'var(--ink-secondary)' }}>{children}</span>
   }
   return (
     <button
       onClick={onClick}
       style={{
-        font: '400 12.5px var(--font-sans)',
+        font: '400 14px var(--font-sans)',
         color: 'var(--ink-secondary)',
         background: 'none',
         border: 'none',

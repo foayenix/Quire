@@ -132,6 +132,8 @@ export function ImportModal() {
           <div style={{ font: '500 19px var(--font-serif)', color: 'var(--ink)' }}>New source</div>
         </div>
         <div
+          role="button" tabIndex={0} aria-label="Choose a PDF"
+          onKeyDown={(e)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fileRef.current?.click()}}}
           onClick={() => fileRef.current?.click()}
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
@@ -167,8 +169,8 @@ export function ImportModal() {
             if (f) void beginImport(f, null)
           }}
         />
-        <div style={{ padding: '0 28px 20px', font: '400 11px/1.6 var(--font-sans)', color: 'var(--ink-faint)' }}>
-          <label className="tk-btn">Import from Zotero · BibTeX, RIS or CSL JSON<input type="file" accept=".bib,.ris,.json" hidden onChange={async e=>{
+        <div style={{ padding: '0 28px 20px', font: '400 14px/1.6 var(--font-sans)', color: 'var(--ink-secondary)' }}>
+          <label className="tk-btn">Import from Zotero · BibTeX, RIS or CSL JSON<input type="file" accept=".bib,.ris,.json" className="file-access" onChange={async e=>{
             const f=e.target.files?.[0];e.target.value=''
             if(!f)return
             try{await (await import('../model/references')).importReferences(f)}catch{setUI({toast:'Check the file format. Choose up to 1,000 references from Zotero.'})}

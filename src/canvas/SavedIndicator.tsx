@@ -22,5 +22,5 @@ export function SavedIndicator() {
   if(app.ui.saveFailed)return <span role="alert">Save failed</span>
   if(app.ui.saving)return <span className="save-status">Saving…</span>
   if (!text) return null
-  return <span className="save-status" style={{ font: '400 12.5px var(--font-sans)', color: 'var(--ink-secondary)' }}>{text}</span>
+  return <span className="save-status" style={{ font: '400 14px var(--font-sans)', color: 'var(--ink-secondary)' }}>{text}</span>
 }

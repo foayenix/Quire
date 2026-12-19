@@ -16,5 +16,10 @@ export function openReader(sourceId: string, highlightId?: string) {
 }
 
 export function closeReader() {
-  setUI({ view: 'canvas', readerSourceId: null, readerHighlightId: null })
+  setUI((u) => ({
+    view: 'canvas',
+    readerSourceId: null,
+    readerHighlightId: null,
+    overlay: u.returnToDesk ? 'desk' : null,
+  }))
 }
