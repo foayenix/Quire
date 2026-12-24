@@ -114,13 +114,19 @@ function checked(p: Project) {
   }
   return p
 }
+// Quire could store a link to a sentence deleted while its link menu was open. Such a link shows nowhere,
+// so copies leave it out. The library's own records are not changed here.
+function attached(p: Project): Project {
+  const sentences = new Map(p.blocks.map((b) => [b.id, new Set(b.sentences.map((t) => t.id))]))
+  return { ...p, stitches: p.stitches.filter((s) => sentences.get(s.blockId)?.has(s.sentenceId)) }
+}
 async function collect() {
   const db = await getDB()
   const all = await db.getAll('thesis')
   return Promise.all(
     all.map(async (thesis) => {
-      const entries = await Promise.all(ENTITY_STORES.map(async (k) => [k, await db.get(k, thesis.id)]))
-      return checked(project.parse({ thesis, ...Object.fromEntries(entries) }))
+      const entries = await Promise.all(ENTITY_STORES.map(async (k) => [k, (await db.get(k, thesis.id)) ?? []]))
+      return checked(attached(project.parse({ thesis, ...Object.fromEntries(entries) })))
     }),
   )
 }
