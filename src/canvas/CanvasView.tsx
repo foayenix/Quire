@@ -11,6 +11,7 @@ import {
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import { useApp, setState, setUI, getState, newId, type AppState } from '../store'
+import {freeSpot,showPlan} from '../model/work'
 import { TopBar, TopBarText } from '../components/TopBar'
 import { Toolbar } from './Toolbar'
 import { EmptyState } from './EmptyState'
@@ -30,7 +31,7 @@ import { useMapMode } from './mapMode'
 import { BlockEditor } from '../modals/BlockEditor'
 import { beginImport } from '../modals/ImportModal'
 import { ViewportPortal } from '@xyflow/react'
-import { OnboardingWelcome, OnboardingCoach, OnboardingPayoff } from '../onboarding/Onboarding'
+import { OnboardingCoach, OnboardingPayoff } from '../onboarding/Onboarding'
 import { ThreadLayer, clearStitchSelection } from './ThreadLayer'
 import { DragCiteLayer } from './DragCiteLayer'
 
@@ -121,9 +122,9 @@ function CanvasInner() {
           id,
           kicker: 'Untitled block',
           sentences: [{ id: newId('sent'), text: '' }],
-          position: { x: center.x - 160, y: center.y - 60 },
+          position:freeSpot(s,{x:center.x-160,y:center.y-60},320,190),
           width: 320,
-          spineIndex: null,
+          spineIndex: 1+Math.max(-1,...s.blocks.map(b=>b.spineIndex??-1)),
         },
       ],
     })
@@ -135,6 +136,7 @@ function CanvasInner() {
   // Esc clears selection and the active tool.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (getState().ui.overlay || getState().ui.onboardingStep===1) return
       if (e.key === 'Escape') {
         if (getState().ui.panel) {
           setUI({ panel: null })
@@ -167,6 +169,7 @@ function CanvasInner() {
         nodes={nodesMemo}
         edges={[]}
         nodeTypes={nodeTypes}
+        deleteKeyCode={null}
         onNodesChange={onNodesChange}
         onNodeDragStop={onNodeDragStop}
         onSelectionChange={onSelectionChange}
@@ -260,8 +263,11 @@ function CanvasInner() {
         onTitleChange={(title) => setState((s) => ({ thesis: { ...s.thesis, title } }))}
         right={
           <>
+            <button className="plan-open" onClick={showPlan} title={app.thesis.nextStep||'Continue reading and writing'}><svg aria-hidden="true" width="14" height="17" viewBox="0 0 14 17"><path d="M2 1h10v14l-5-3.6L2 15Z" fill={app.thesis.nextStep?'currentColor':'none'} stroke="currentColor" strokeWidth="1.5"/></svg>Continue</button>
+            <TopBarText onClick={()=>setUI({overlay:'desk'})}>Manuscript{app.stitches.some(x=>x.reviewText)?' •':''}</TopBarText>
+            <TopBarText onClick={()=>setUI({overlay:'vault'})}>Backups</TopBarText>
             <TopBarText onClick={() => setUI({ view: 'library' })}>Library</TopBarText>
-            <ThemeToggle />
+            <button className="tk-link focus-toggle" onClick={()=>setUI({focusMode:!app.ui.focusMode})}>{app.ui.focusMode?'Show threads':'Focus'}</button><ThemeToggle />
             <button
               onClick={() => setUI({ overlay: 'help' })}
               aria-label="Help"
@@ -305,7 +311,7 @@ function CanvasInner() {
         <EmptyState onWriteBlock={addBlock} onImport={() => setUI({ overlay: 'import' })} />
       )}
 
-      <OnboardingWelcome />
+
       <OnboardingPayoff />
 
       <Toolbar

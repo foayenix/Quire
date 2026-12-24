@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useApp, setState, setUI, getState } from '../store'
 import type { CitationStyle } from '../model/types'
 import {
-  blockWordCount,
+  footnoteNumbers,spineBlocks,blockWordCount,
   citedSources,
   spineRows,
   totalWords,
@@ -10,7 +10,7 @@ import {
 } from '../model/derive'
 import { SpineGlyph, StitchGlyph, ChevronDownIcon, DragHandleIcon } from '../components/glyphs'
 import { CITATION_STYLES } from '../export/cite'
-import { exportDocx, exportLatex } from '../export/exportManuscript'
+
 
 /** The Spine — right panel, reading order over the canvas. Frame #3c. */
 export function SpinePanel() {
@@ -20,7 +20,13 @@ export function SpinePanel() {
   const [overIdx, setOverIdx] = useState<number | null>(null)
   const [exportOpen, setExportOpen] = useState(false)
 
-  const stitchTotal = app.stitches.length
+  const stitchTotal = footnoteNumbers(app).size
+  const included=spineBlocks(app).filter(b=>!b.reserved)
+  const move=(index:number,delta:number)=>{
+    const a=included[index],b=included[index+delta]
+    if(!a||!b)return
+    setState(s=>({blocks:s.blocks.map(x=>x.id===a.id?{...x,spineIndex:b.spineIndex}:x.id===b.id?{...x,spineIndex:a.spineIndex}:x)}))
+  }
   const worksCited = useMemo(() => citedSources(app).length, [app.stitches, app.blocks, app.sources])
 
   const onDrop = () => {
@@ -31,7 +37,7 @@ export function SpinePanel() {
     }
     const order = [...rows]
     const [moved] = order.splice(dragIdx, 1)
-    order.splice(overIdx > dragIdx ? overIdx - 1 : overIdx, 0, moved)
+    order.splice(overIdx, 0, moved)
     // Reassign spine positions in the new order. The dragged block attaches
     // to the spine if it was loose; other loose blocks stay loose. Canvas
     // positions never change — only the thread through them does.
@@ -55,7 +61,7 @@ export function SpinePanel() {
         top: 0,
         right: 0,
         bottom: 0,
-        width: 460,
+        width: 'min(460px,100vw)',
         background: 'var(--paper)',
         borderLeft: '1px solid var(--border)',
         boxShadow: 'var(--shadow-panel)',
@@ -73,7 +79,7 @@ export function SpinePanel() {
             style={{
               marginLeft: 'auto',
               font: '400 12px var(--font-sans)',
-              color: 'var(--ink-faint)',
+              color: 'var(--ink-secondary)',
               background: 'none',
               border: 'none',
               padding: 0,
@@ -83,8 +89,7 @@ export function SpinePanel() {
           </button>
         </div>
         <div style={{ font: '400 12px/1.55 var(--font-sans)', color: 'var(--ink-secondary)', marginTop: 6 }}>
-          The argument in reading order. Drag to reorder — the canvas doesn't move; only the thread through it
-          does.
+          Drag or use the arrows to change the manuscript order. Cards stay in place on your canvas.
         </div>
       </div>
 
@@ -105,16 +110,23 @@ export function SpinePanel() {
             {row.groupLabel && (
               <div
                 style={{
-                  font: '600 10px var(--font-sans)',
+                  font: '600 12.5px var(--font-sans)',
                   letterSpacing: '.16em',
                   textTransform: 'uppercase',
-                  color: 'var(--ink-faint)',
+                  color: 'var(--ink-secondary)',
                   padding: '10px 2px 4px',
                 }}
               >
                 {row.groupLabel}
               </div>
             )}
+            <div className="order-controls">
+            {!row.loose&&!row.block.reserved&&included.length>1&&[-1,1].map(delta=>{
+              const i=included.findIndex(b=>b.id===row.block.id)
+              return <button key={delta} className="tk-btn" aria-label={'Move '+row.block.kicker+(delta<0?' up':' down')} disabled={!included[i+delta]} onClick={()=>move(i,delta)}>{delta<0?'↑':'↓'}</button>
+            })}
+            {!row.block.reserved&&<button className="tk-link" onClick={()=>setState(a=>({blocks:a.blocks.map(b=>b.id===row.block.id?{...b,spineIndex:row.loose?1+Math.max(-1,...a.blocks.map(x=>x.spineIndex??-1)):null}:b)}))}>{row.loose?'Include in manuscript':'Move to loose notes'}</button>}
+            </div>
             <SpineRowView
               row={row}
               selected={app.ui.selection?.kind === 'block' && app.ui.selection.id === row.block.id}
@@ -139,7 +151,7 @@ export function SpinePanel() {
           justifyContent: 'space-between',
         }}
       >
-        <span style={{ font: '400 11.5px var(--font-sans)', color: 'var(--ink-secondary)' }}>
+        <span style={{ font: '400 12.5px var(--font-sans)', color: 'var(--ink-secondary)' }}>
           {totalWords(app)} words · {stitchTotal} stitches · {worksCited} works cited
         </span>
         <button
@@ -214,11 +226,11 @@ function SpineRowView({
       {reserved ? (
         <span style={{ width: 8 }} />
       ) : (
-        <DragHandleIcon size={13} color={selected ? 'var(--ink-tertiary)' : 'var(--ink-faintest)'} />
+        <DragHandleIcon size={13} color={selected ? 'var(--ink-secondary)' : 'var(--ink-faintest)'} />
       )}
       <span
         style={{
-          font: '600 10.5px var(--font-mono)',
+          font: '600 12.5px var(--font-mono)',
           color: reserved ? 'var(--ink-faintest)' : 'var(--accent)',
           width: 26,
           flex: 'none',
@@ -229,7 +241,7 @@ function SpineRowView({
       <span
         style={{
           font: `${selected ? 500 : 400} ${reserved ? '12.5px' : '13px'} var(--font-sans)`,
-          color: reserved ? 'var(--ink-faint)' : loose ? 'var(--ink-secondary)' : 'var(--ink)',
+          color: reserved ? 'var(--ink-secondary)' : loose ? 'var(--ink-secondary)' : 'var(--ink)',
           fontStyle: reserved || loose ? 'italic' : 'normal',
           overflow: 'hidden',
           textOverflow: 'ellipsis',
@@ -246,7 +258,7 @@ function SpineRowView({
                 display: 'flex',
                 alignItems: 'center',
                 gap: 4,
-                font: '400 10.5px var(--font-sans)',
+                font: '400 12.5px var(--font-sans)',
                 color: 'var(--accent)',
               }}
             >
@@ -254,7 +266,7 @@ function SpineRowView({
               {stitchCount}
             </span>
           )}
-          <span style={{ font: '400 10.5px var(--font-mono)', color: 'var(--ink-faint)' }}>
+          <span style={{ font: '400 12.5px var(--font-mono)', color: 'var(--ink-secondary)' }}>
             {blockWordCount(block)} w{loose ? ' · loose' : ''}
           </span>
         </span>
@@ -275,13 +287,17 @@ function ExportPopover({ worksCited, onClose }: { worksCited: number; onClose: (
 
   const doExport = async () => {
     const state = getState()
+    if(!state.blocks.some(b=>!b.reserved&&b.spineIndex!==null&&b.sentences.some(t=>t.text.trim()))){
+      setUI({toast:'Include a written block on the Spine to export.'});onClose();return
+    }
+    if(state.stitches.some(st=>st.reviewText&&state.blocks.some(b=>b.id===st.blockId&&b.spineIndex!==null))){
+      setUI({overlay:'desk',toast:'Check edited citations before exporting.'});onClose();return
+    }
     try {
+      const {exportDocx,exportLatex,printPdf}=await import('../export/exportManuscript')
       if (format === '.docx') await exportDocx(state)
       else if (format === 'LaTeX') exportLatex(state)
-      else {
-        setUI({ toast: 'PDF binding isn’t ready yet — .docx and LaTeX carry the manuscript for now.' })
-        return
-      }
+      else printPdf(state)
       onClose()
     } catch {
       setUI({
@@ -301,7 +317,7 @@ function ExportPopover({ worksCited, onClose }: { worksCited: number; onClose: (
         position: 'absolute',
         right: 26,
         bottom: 80,
-        width: 312,
+        width: 'min(312px,90vw)',maxHeight:'70dvh',overflowY:'auto',
         background: 'var(--paper-block)',
         border: '1px solid rgba(42,37,30,.15)',
         borderRadius: 10,
@@ -322,7 +338,7 @@ function ExportPopover({ worksCited, onClose }: { worksCited: number; onClose: (
               style={{
                 flex: 1,
                 textAlign: 'center',
-                font: `${sel ? 500 : 400} 11.5px var(--font-sans)`,
+                font: `${sel ? 500 : 400} 12.5px var(--font-sans)`,
                 color: sel ? 'var(--ink)' : 'var(--ink-secondary)',
                 background: sel ? 'var(--paper-block)' : 'transparent',
                 border: sel ? '1px solid var(--border)' : '1px solid transparent',
@@ -394,9 +410,8 @@ function ExportPopover({ worksCited, onClose }: { worksCited: number; onClose: (
         )}
       </div>
 
-      <div style={{ font: '400 11px/1.6 var(--font-sans)', color: 'var(--ink-tertiary)', marginTop: 10 }}>
-        Footnotes come from your stitches; the bibliography assembles itself from the {worksCited} works they
-        touch. Loose blocks stay behind.
+      <div style={{ font: '400 12.5px/1.6 var(--font-sans)', color: 'var(--ink-secondary)', marginTop: 10 }}>
+        {worksCited} works cited · {app.blocks.filter(b=>!b.reserved&&b.spineIndex===null).length} loose blocks excluded. Check authors, dates and page numbers before submission. PDF uses your print dialog.
       </div>
 
       <button

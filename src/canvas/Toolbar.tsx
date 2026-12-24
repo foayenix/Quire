@@ -22,12 +22,12 @@ function ToolButton({
         display: 'flex',
         alignItems: 'center',
         gap: 7,
-        padding: '7px 12px',
+        padding: '9px 14px',minHeight:40,
         borderRadius: 7,
         border: 'none',
         background: active ? 'rgba(var(--accent-rgb),.09)' : 'transparent',
         color: active ? 'var(--accent)' : 'var(--ink)',
-        font: `${active ? 500 : 400} 12.5px var(--font-sans)`,
+        font: `${active ? 500 : 400} 14px var(--font-sans)`,
         opacity: disabled ? 0.4 : 1,
         cursor: disabled ? 'default' : 'pointer',
       }}
@@ -57,7 +57,7 @@ export function Toolbar({
   onReview?: () => void
 }) {
   return (
-    <div
+    <div className="tk-tools"
       style={{
         position: 'absolute',
         bottom: 24,

@@ -1,5 +1,5 @@
-import * as pdfjs from 'pdfjs-dist'
-import PdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs'
+import PdfWorker from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
 import type { ImportDraft } from '../store'
 
 pdfjs.GlobalWorkerOptions.workerSrc = PdfWorker
@@ -65,7 +65,7 @@ export async function parsePdf(file: File): Promise<Omit<ImportDraft, 'dropPosit
 
   if (!title) title = file.name.replace(/\.pdf$/i, '').replace(/[-_]+/g, ' ')
   if (!year) {
-    year = String(new Date().getFullYear())
+    year = 'n.d.'
     yearFromMetadata = true
   }
 
@@ -81,7 +81,7 @@ export async function parsePdf(file: File): Promise<Omit<ImportDraft, 'dropPosit
     citationKey: guessCitationKey(authors || file.name, year),
     flaggedField: yearFromMetadata ? 'year' : null,
     flagNote: yearFromMetadata
-      ? 'Read from the PDF’s file metadata, not its front matter — editions lie about their age. Worth a glance.'
+      ? 'Please verify the year against the published edition.'
       : null,
   }
   await doc.destroy()

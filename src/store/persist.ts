@@ -8,23 +8,37 @@ import { getState, newId, setState, setUI, subscribe } from './index'
  * Each thesis persists under its own id; 'meta' remembers which one is open.
  */
 
-const SAVE_DEBOUNCE = 800
+let queue: Promise<void> = Promise.resolve()
+let requested = ''
 const ACTIVE_KEY = 'activeThesisId'
 
+let prior: unknown[] = []
+let cached = ''
 function fingerprint(): string {
   const s = getState()
+  const refs = [s.thesis, s.sources, s.highlights, s.blocks, s.stitches, s.regions, s.quoteCards]
+  if (refs.every((x, i) => x === prior[i])) return cached
+  prior = refs
   const { lastSavedAt: _saved, ...thesisRest } = s.thesis
-  return JSON.stringify([thesisRest, s.sources, s.highlights, s.blocks, s.stitches, s.regions, s.quoteCards])
+  return (cached = JSON.stringify([
+    thesisRest,
+    s.sources,
+    s.highlights,
+    s.blocks,
+    s.stitches,
+    s.regions,
+    s.quoteCards,
+  ]))
 }
 
 let lastSaved = ''
-let timer: ReturnType<typeof setTimeout> | null = null
 
 function upsertThesis(list: Thesis[], t: Thesis): Thesis[] {
   return list.some((x) => x.id === t.id) ? list.map((x) => (x.id === t.id ? t : x)) : [...list, t]
 }
 
-async function save() {
+// Serialise transactions and coalesce edits while the previous write is in flight.
+async function commit() {
   const fp = fingerprint()
   if (fp === lastSaved) return
   const s = getState()
@@ -50,18 +64,29 @@ async function save() {
       thesis: st.thesis.id === s.thesis.id ? { ...st.thesis, lastSavedAt: now } : st.thesis,
       theses: upsertThesis(st.theses, savedThesis),
     }))
-  } catch {
-    // storage being unavailable is quiet; the session state still stands
+  } catch (error) {
+    setUI({ saveFailed: true, saving: false })
+    throw error
   }
 }
 
-/** Write anything pending right now — called before leaving a thesis. */
+function save() {
+  const fp = fingerprint()
+  if (fp === requested && !getState().ui.saveFailed) return queue
+  requested = fp
+  setUI({ saving: true, saveFailed: false })
+  queue = queue
+    .catch(() => {})
+    .then(commit)
+    .then(() => {
+      if (lastSaved === fingerprint()) setUI({ saving: false, saveFailed: false })
+    })
+  return queue
+}
+
 export async function flushSave() {
-  if (timer) {
-    clearTimeout(timer)
-    timer = null
-  }
   await save()
+  while (lastSaved !== fingerprint()) await save()
 }
 
 /** v2 kept one thesis under fixed keys 'thesis'/'all' — move it under its id. */
@@ -73,10 +98,11 @@ async function migrateLegacy() {
   for (const store of ENTITY_STORES) {
     const os = tx.objectStore(store)
     const value = await os.get('all')
-    if (value) await os.put(value, legacy.id)
-    await os.delete('all')
+    await os.put(value ?? [], legacy.id)
+    // Retain legacy records until a separate backup is verified.
   }
   await tx.objectStore('thesis').put(legacy, legacy.id)
+  await tx.objectStore('meta').put(JSON.stringify(legacy), 'legacy-v2')
   await tx.objectStore('thesis').delete('thesis')
   await tx.objectStore('meta').put(legacy.id, ACTIVE_KEY)
   await tx.done
@@ -106,12 +132,18 @@ async function loadEntities(thesisId: string) {
 function freshUI(thesis: Thesis) {
   setUI({
     view: 'canvas' as const,
+    onboardingStep: null,
+    returnToDesk: undefined,
+    readerOrigin: undefined,
+    libraryQuery: undefined,
+    draftTarget: undefined,
+    focusMode: false,
     readerSourceId: null,
     savedViewport: null,
     activeTool: null,
     selection: null,
     panel: null,
-    overlay: null,
+    overlay: matchMedia('(max-width:720px)').matches ? 'desk' : null,
     dark: thesis.appearance === 'dark',
     zoom: thesis.viewport.zoom,
     dragCite: null,
@@ -120,14 +152,19 @@ function freshUI(thesis: Thesis) {
     readerHighlightId: null,
     findings: [],
     reviewBusy: false,
-    reviewFingerprint: null,
     importDraft: null,
   })
 }
 
 /** Begin a new, empty thesis and open its canvas. */
 export async function createThesis() {
-  await flushSave()
+  if (
+    !(await flushSave().then(
+      () => true,
+      () => false,
+    ))
+  )
+    return
   const s = getState()
   const thesis: Thesis = {
     id: newId('thesis'),
@@ -154,9 +191,8 @@ export async function createThesis() {
     theses: upsertThesis(st.theses, thesis),
   }))
   freshUI(thesis)
-  setUI({ toast: 'A new quire, unbound. Click the title to name it.' })
-  lastSaved = ''
-  await save()
+  setUI({ toast: 'New thesis created. Click its title to name it.' })
+  await save().catch(() => {})
 }
 
 /** Put one thesis away and take out another. */
@@ -165,7 +201,13 @@ export async function switchThesis(id: string) {
     setUI({ view: 'canvas' })
     return
   }
-  await flushSave()
+  if (
+    !(await flushSave().then(
+      () => true,
+      () => false,
+    ))
+  )
+    return
   try {
     const db = await getDB()
     const thesis = await db.get('thesis', id)
@@ -174,6 +216,15 @@ export async function switchThesis(id: string) {
       return
     }
     const entities = await loadEntities(id)
+    lastSaved = requested = JSON.stringify([
+      { ...thesis, lastSavedAt: undefined },
+      entities.sources,
+      entities.highlights,
+      entities.blocks,
+      entities.stitches,
+      entities.regions,
+      entities.quoteCards,
+    ])
     setState({ thesis, ...entities })
     freshUI(thesis)
     lastSaved = fingerprint()
@@ -192,6 +243,7 @@ export async function deleteThesis(id: string) {
     if (remaining.length) await switchThesis(remaining[0].id)
     else await createThesis()
   }
+  if (getState().thesis.id === id) return
   try {
     const db = await getDB()
     const tx = db.transaction(['thesis', ...ENTITY_STORES], 'readwrite')
@@ -209,32 +261,62 @@ export async function deleteThesis(id: string) {
 
 /** Load the saved theses (if any), then start autosaving. */
 export async function initPersistence() {
+  if (!navigator.locks) return hydrate()
+  // One writer across browser tabs and installed windows. Never steal a live lock.
+  window.addEventListener('pageshow', (event) => {
+    // A previously cached page has already released its writer lock.
+    if (event.persisted) location.reload()
+  })
+  await navigator.locks.request('tokasi-writer', { ifAvailable: true }, async (lock) => {
+    if (!lock) {
+      setUI({ startupError: 'This workspace is already open. Close the other Tokasi window, then try again.' })
+      return
+    }
+    await hydrate()
+    await new Promise<void>((resolve) => window.addEventListener('pagehide', () => resolve(), { once: true }))
+  })
+}
+
+async function hydrate() {
   try {
     await migrateLegacy()
     const db = await getDB()
     const theses = await db.getAll('thesis')
+    const previous = await db.get('meta', 'build')
+    if (previous !== __BUILD__ && theses.length) {
+      const { checkpoint } = await import('./vault')
+      await checkpoint(previous || 'Quire')
+    }
+    await db.put('meta', __BUILD__, 'build')
     const activeId = await db.get('meta', ACTIVE_KEY)
     const active = theses.find((t) => t.id === activeId) ?? theses[0]
     if (active) {
       const entities = await loadEntities(active.id)
       setState({ thesis: active, theses, ...entities })
-      setUI({
-        dark: active.appearance === 'dark',
-        onboardingStep: active.onboarded ? null : 1,
-      })
-      lastSaved = fingerprint()
+      const empty = !entities.blocks.length && !entities.sources.length
+      setUI({ dark: active.appearance === 'dark', onboardingStep: !active.onboarded && empty ? 1 : null })
     } else {
-      setState((st) => ({ theses: [st.thesis] }))
+      setState((s) => ({ theses: [s.thesis] }))
       setUI({ onboardingStep: 1 })
     }
   } catch {
-    setUI({ onboardingStep: 1 })
+    setUI({
+      startupError:
+        'Could not open or safeguard your local library. Your existing records have been left in place. Check available storage and browser permissions, then retry.',
+    })
+    return
   }
+  if (!getState().ui.onboardingStep && matchMedia('(max-width:720px)').matches) setUI({ overlay: 'desk' })
+  if (new URLSearchParams(location.search).has('account')) setUI({ overlay: 'vault' })
+  lastSaved = requested = fingerprint()
   setState({ hydrated: true })
-
   subscribe(() => {
-    if (!getState().hydrated) return
-    if (timer) clearTimeout(timer)
-    timer = setTimeout(() => void save(), SAVE_DEBOUNCE)
+    if (fingerprint() !== requested) void save().catch(() => {})
+  })
+  window.addEventListener('beforeunload', (e) => {
+    if (getState().ui.saveFailed || fingerprint() !== lastSaved) {
+      e.preventDefault()
+      e.returnValue = true
+    }
   })
 }

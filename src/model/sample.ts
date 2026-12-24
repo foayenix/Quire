@@ -11,8 +11,8 @@ const sources: Source[] = [
   // Chapter 2 · Instruments
   { id: 'src-latour', title: 'Laboratory Life', authors: 'Latour & Woolgar', year: '1986', publisher: 'Princeton University Press', citationKey: '@latour1986', position: { x: 60, y: 170 }, region: 'ch2', pageCount: 296 },
   { id: 'src-hacking', title: 'Representing and Intervening', authors: 'Hacking', year: '1983', publisher: 'Cambridge University Press', citationKey: '@hacking1983', position: { x: 80, y: 300 }, region: 'ch2', pageCount: 287 },
-  { id: 'src-shapin', title: 'Leviathan and the Air-Pump', authors: 'Shapin & Schaffer', year: '1985', publisher: 'Princeton University Press', citationKey: '@shapin1985', position: { x: 60, y: 430 }, region: 'ch2', pageCount: 440 },
-  { id: 'src-collins', title: 'Changing Order', authors: 'Collins', year: '1985', publisher: 'SAGE Publications', citationKey: '@collins1985', position: { x: 90, y: 560 }, region: 'ch2', pageCount: 187 },
+  { id: 'src-shapin', title: 'Leviathan and the Air-Pump', authors: 'Shapin & Schaffer', year: '1985', publisher: 'Princeton University Press', citationKey: '@shapin1985', position: { x: 60, y: 442 }, region: 'ch2', pageCount: 440 },
+  { id: 'src-collins', title: 'Changing Order', authors: 'Collins', year: '1985', publisher: 'SAGE Publications', citationKey: '@collins1985', position: { x: 90, y: 584 }, region: 'ch2', pageCount: 187 },
   // Chapter 3 · Situated knowledge
   { id: 'src-haraway', title: 'Situated Knowledges', authors: 'Haraway', year: '1988', journal: 'Feminist Studies', publisher: 'Feminist Studies', citationKey: '@haraway1988', position: { x: 730, y: 150 }, region: 'ch3', pageCount: 25 },
   { id: 'src-barad', title: 'Meeting the Universe Halfway', authors: 'Barad', year: '2007', publisher: 'Duke University Press', citationKey: '@barad2007', position: { x: 745, y: 285 }, region: 'ch3', pageCount: 524 },
@@ -120,7 +120,7 @@ const blocks: Block[] = [
   {
     id: 'blk-intro',
     kicker: 'Intro — first pass',
-    position: { x: 1280, y: 590 },
+    position: { x: 1360, y: 605 },
     width: 280,
     spineIndex: null,
     wordCount: 64,
@@ -166,19 +166,6 @@ const harawayHighlights: Array<Partial<Highlight> & { text: string }> = [
 ]
 
 function makeHighlights(): Highlight[] {
-  const counts: Record<string, number> = {
-    'src-latour': 12,
-    'src-hacking': 7,
-    'src-shapin': 9,
-    'src-collins': 4,
-    'src-barad': 6,
-    'src-daston': 11,
-    'src-mol': 3,
-    'src-suchman': 8,
-    'src-knorr': 5,
-    'src-bowker': 2,
-    'src-pickering': 1,
-  }
   const out: Highlight[] = []
   harawayHighlights.forEach((h, i) => {
     out.push({
@@ -189,17 +176,6 @@ function makeHighlights(): Highlight[] {
       text: h.text,
     })
   })
-  for (const [sourceId, n] of Object.entries(counts)) {
-    const src = sources.find((s) => s.id === sourceId)!
-    for (let i = 1; i <= n; i++) {
-      out.push({
-        id: `hl-${sourceId.slice(4)}-${i}`,
-        sourceId,
-        page: 20 + i * 17,
-        text: `A passage marked while reading ${src.title} — p. ${20 + i * 17}.`,
-      })
-    }
-  }
   return out
 }
 
@@ -218,7 +194,7 @@ const stitches: Stitch[] = [
 
 /** The unfiled quote card in the Unsorted area. */
 const quoteCards: QuoteCard[] = [
-  { id: 'qc-1', highlightId: 'hl-haraway-1', position: { x: 1300, y: 485 } },
+  { id: 'qc-1', highlightId: 'hl-haraway-1', position: { x: 1360, y: 485 } },
 ]
 
 const DAY = 24 * 60 * 60 * 1000

@@ -12,7 +12,7 @@ import type {
   Viewport,
 } from '../model/types'
 
-export type Overlay = 'search' | 'settings' | 'import' | 'export' | 'help' | null
+export type Overlay = 'vault' | 'desk' | 'search' | 'settings' | 'import' | 'export' | 'help' | null
 export type Panel = 'spine' | 'review' | null
 export type View = 'canvas' | 'reader' | 'library'
 
@@ -35,6 +35,14 @@ export interface DragCite {
 }
 
 export interface UIState {
+  returnToDesk?:{filter:string;tab:string;scroll:number}
+  draftTarget?:string
+  readerOrigin?:'library'
+  libraryQuery?:string
+  startupError?: string
+  saving?: boolean
+  saveFailed?: boolean
+  focusMode?: boolean
   view: View
   readerSourceId: string | null
   /** canvas viewport saved when leaving for Reader/Library — restored on return */
@@ -54,9 +62,6 @@ export interface UIState {
   /** review findings (derived on demand, kept for dismissal state) */
   findings: ReviewFinding[]
   reviewBusy: boolean
-  reviewOllamaDown: boolean
-  /** graph fingerprint at the last review — dismissals hold until it changes */
-  reviewFingerprint: string | null
   onboardingStep: number | null
   toast: string | null
   /** parsed-but-unconfirmed PDF import (file blob held in module memory) */
@@ -128,8 +133,6 @@ export const initialState: AppState = {
     readerHighlightId: null,
     findings: [],
     reviewBusy: false,
-    reviewOllamaDown: false,
-    reviewFingerprint: null,
     onboardingStep: null,
     toast: null,
     importDraft: null,

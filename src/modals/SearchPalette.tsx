@@ -80,7 +80,8 @@ export function SearchPalette() {
     }
 
     for (const h of app.highlights) {
-      if (!h.text.toLowerCase().includes(ql)) continue
+      const match=h.note?.toLowerCase().includes(ql)?h.note:h.text
+      if (!match.toLowerCase().includes(ql)) continue
       const source = app.sources.find((s) => s.id === h.sourceId)
       const stitched = app.stitches.some((st) => st.highlightId === h.id)
       out.push({
@@ -104,7 +105,7 @@ export function SearchPalette() {
               }}
             />
             <span style={{ font: 'italic 400 13px var(--font-serif)', color: 'var(--quote-ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              “{mark(snippet(h.text, q), q)}”
+              “{mark(snippet(match, q), q)}”
             </span>
             <span style={{ marginLeft: 'auto', font: '400 10.5px var(--font-sans)', color: 'var(--ink-tertiary)', flex: 'none' }}>
               {source?.authors} {source?.year} · p. {h.page}
@@ -295,6 +296,7 @@ export function SearchPalette() {
 export function useSearchShortcut() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if(getState().ui.onboardingStep===1||getState().ui.editingBlockId||getState().ui.overlay==='vault')return
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
         const { ui } = getState()

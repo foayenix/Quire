@@ -23,7 +23,7 @@ export function OnboardingWelcome() {
   const trySample = () => {
     const seeded = sampleState()
     setState({
-      thesis: { ...seeded.thesis, onboarded: false },
+      thesis: { ...seeded.thesis, id:app.thesis.id, onboarded:true },
       sources: seeded.sources,
       highlights: seeded.highlights,
       blocks: seeded.blocks,
@@ -32,11 +32,12 @@ export function OnboardingWelcome() {
       quoteCards: seeded.quoteCards,
     })
     // the gesture needs the Thread tool in hand
-    setUI({ onboardingStep: 2, activeTool: 'thread' })
+    setUI(innerWidth<1000?{onboardingStep:null,activeTool:null,overlay:'desk'}:{ onboardingStep: 2, activeTool: 'thread' })
   }
 
   const beginEmpty = () => {
     finishTour()
+    if(matchMedia('(max-width:720px)').matches)setUI({overlay:'desk'})
   }
 
   return (
@@ -48,11 +49,11 @@ export function OnboardingWelcome() {
           top: '50%',
           left: '50%',
           transform: 'translate(-50%,-50%)',
-          width: 340,
+          width: 'min(94vw,380px)',maxHeight:'92dvh',overflow:'auto',
           background: 'var(--paper)',
           border: '1px solid rgba(42,37,30,.15)',
           borderRadius: 12,
-          padding: '28px 30px',
+          padding: '26px 20px',
           boxShadow: '0 14px 40px rgba(42,37,30,.22)',
           display: 'flex',
           flexDirection: 'column',
@@ -61,25 +62,22 @@ export function OnboardingWelcome() {
           zIndex: 71,
         }}
       >
-        <LogoMarkSmall size={34} />
+        <LogoMarkSmall size={40} />
         <div style={{ font: '500 21px/1.35 var(--font-serif)', color: 'var(--ink)', marginTop: 14 }}>
-          Reading on the left,
-          <br />
-          writing on the right.
+          {innerWidth<=720?'Your manuscript, close at hand.':<>Reading on the left,<br/>writing on the right.</>}
         </div>
-        <div style={{ font: '400 12.5px/1.6 var(--font-sans)', color: 'var(--ink-secondary)', marginTop: 10 }}>
-          Quire is one canvas for both. Everything else — footnotes, bibliography, structure — falls out of the
-          thread between them.
+        <div style={{ font: '400 15px/1.6 var(--font-sans)', color: 'var(--ink-secondary)', marginTop: 10 }}>
+          Link a sentence to its source. Try a sample or start your own project. Your work stays on this device. Download regular backups.
         </div>
-        <div style={{ display: 'flex', gap: 10, marginTop: 20 }}>
+        <div style={{ display:'flex',gap:8,marginTop:20,flexWrap:'wrap',justifyContent:'center' }}>
           <button
             onClick={trySample}
             style={{
               background: 'var(--accent)',
               color: 'var(--on-accent)',
               borderRadius: 8,
-              padding: '9px 16px',
-              font: '500 12.5px var(--font-sans)',
+              padding: '10px 12px',minHeight:44,
+              font: '500 15px var(--font-sans)',
               border: 'none',
               boxShadow: 'var(--accent-btn-shadow)',
             }}
@@ -93,13 +91,14 @@ export function OnboardingWelcome() {
               color: 'var(--ink)',
               border: '1px solid rgba(42,37,30,.25)',
               borderRadius: 8,
-              padding: '9px 16px',
-              font: '400 12.5px var(--font-sans)',
+              padding: '10px 12px',minHeight:44,
+              font: '400 15px var(--font-sans)',
             }}
           >
             Begin empty
           </button>
         </div>
+        <button className="tk-link" style={{marginTop:16}} onClick={()=>{finishTour();setUI({overlay:'vault'})}}>Restore a backup</button>
         <div style={{ display: 'flex', gap: 6, marginTop: 18 }}>
           {[0, 1, 2].map((i) => (
             <span
@@ -188,7 +187,7 @@ export function OnboardingCoach() {
             >
               2 of 3
             </div>
-            <div style={{ font: '400 12.5px/1.6 var(--font-sans)', color: '#F6EFE2', marginTop: 5 }}>
+            <div style={{ font: '400 15px/1.6 var(--font-sans)', color: '#F6EFE2', marginTop: 5 }}>
               This card is a source — a paper we've read for you. Drag from its edge to the block and let go on a
               sentence.
             </div>

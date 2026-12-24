@@ -47,13 +47,14 @@ export function ThreadLayer() {
 
   const resolved: ResolvedThread[] = []
   for (const stitch of app.stitches) {
+    if(app.ui.focusMode && ![stitch.sourceId,stitch.blockId,stitch.id].includes(app.ui.selection?.id||''))continue
     const srcNode = nodeById.get(stitch.sourceId)
     const blkNode = nodeById.get(stitch.blockId)
     if (!srcNode || !blkNode) continue
     const offset = sentenceAnchorOffset(stitch.sentenceId, zoom)
     if (!offset) continue
     const anchor: XY = {
-      x: blkNode.position.x + offset.x - 7,
+      x: blkNode.position.x + (srcNode.position.x<blkNode.position.x ? -3 : nodeRect(blkNode).w+3),
       y: blkNode.position.y + offset.y,
     }
     const origin = rectEdgePoint(nodeRect(srcNode), anchor)

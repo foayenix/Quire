@@ -7,6 +7,7 @@ const BASE = 'http://localhost:11434'
 const PREFERRED = ['llama3.1:8b', 'llama3:8b', 'qwen2.5:7b', 'mistral:7b']
 
 export async function ollamaAvailableModel(): Promise<string | null> {
+  if(localStorage.getItem('tokasi-ollama')!=='yes')return null
   try {
     const res = await fetch(`${BASE}/api/tags`, { signal: AbortSignal.timeout(1500) })
     if (!res.ok) return null
@@ -20,6 +21,7 @@ export async function ollamaAvailableModel(): Promise<string | null> {
 }
 
 export async function ollamaGenerate(model: string, prompt: string): Promise<string | null> {
+  if(localStorage.getItem('tokasi-ollama')!=='yes')return null
   try {
     const res = await fetch(`${BASE}/api/generate`, {
       method: 'POST',
@@ -36,6 +38,7 @@ export async function ollamaGenerate(model: string, prompt: string): Promise<str
 
 /** Local embeddings for semantic search (Library). Null when Ollama is away. */
 export async function ollamaEmbed(text: string): Promise<number[] | null> {
+  if(localStorage.getItem('tokasi-ollama')!=='yes')return null
   try {
     const model = 'nomic-embed-text'
     const res = await fetch(`${BASE}/api/embeddings`, {

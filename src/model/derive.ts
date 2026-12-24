@@ -51,7 +51,6 @@ export function sentenceFootnotes(
 }
 
 export function blockWordCount(block: Block): number {
-  if (block.wordCount !== undefined) return block.wordCount
   const text = block.sentences.map((s) => s.text).join('')
   return text.split(/\s+/).filter(Boolean).length
 }
@@ -86,9 +85,9 @@ export function citedSources(state: Pick<AppState, 'blocks' | 'stitches' | 'sour
     .sort((a, b) => first.get(a.id)! - first.get(b.id)!)
 }
 
-/** Total words across all written blocks (loose included, reserved slots not) — per #3c footer. */
+/** Count the actual manuscript text. Sample estimates and loose notes stay out. */
 export function totalWords(state: Pick<AppState, 'blocks'>): number {
-  return state.blocks.filter((b) => !b.reserved).reduce((sum, b) => sum + blockWordCount(b), 0)
+  return state.blocks.filter((b) => !b.reserved && b.spineIndex !== null).reduce((sum, b) => sum + blockWordCount(b), 0)
 }
 
 export interface SpineRow {
@@ -109,8 +108,7 @@ export function spineRows(state: Pick<AppState, 'blocks' | 'regions'>): SpineRow
   const rows: SpineRow[] = []
   let n = 0
   for (const b of state.blocks.filter((x) => x.spineIndex === null)) {
-    n += 1
-    rows.push({ block: b, number: n, loose: true })
+    rows.push({ block: b, number: null, loose: true })
   }
   let lastRegion: string | undefined | symbol = Symbol('none') as unknown as string
   for (const b of spineBlocks(state)) {

@@ -6,15 +6,22 @@ import { setUI } from '../store'
  * an explicit brief requirement.
  */
 export function openReader(sourceId: string, highlightId?: string) {
-  setUI({
+  setUI((u) => ({
+    readerOrigin: u.view === 'library' ? 'library' : undefined,
     view: 'reader',
     readerSourceId: sourceId,
     readerHighlightId: highlightId ?? null,
     selection: null,
     panel: null,
-  })
+  }))
 }
 
 export function closeReader() {
-  setUI({ view: 'canvas', readerSourceId: null, readerHighlightId: null })
+  setUI((u) => ({
+    view: !u.returnToDesk && u.readerOrigin ? 'library' : 'canvas',
+    readerOrigin: undefined,
+    readerSourceId: null,
+    readerHighlightId: null,
+    overlay: u.returnToDesk ? 'desk' : null,
+  }))
 }
