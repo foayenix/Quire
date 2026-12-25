@@ -254,10 +254,7 @@ export function Vault() {
               ) : (
                 <>
                   <h3>Cloud backup · planned</h3>
-                  <p>
-                    Proposed at £4.99/month for 20 GB and version history. Cloud backup is unavailable in this
-                    beta. No files are uploaded.
-                  </p>
+                  <p>Cloud backup isn’t available in this beta. No files are uploaded.</p>
                 </>
               )}
             </div>
