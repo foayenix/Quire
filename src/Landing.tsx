@@ -1,3 +1,4 @@
+import { Helps } from './Helps'
 import { ThreadDemo } from './ThreadDemo'
 import { cloud, desktop } from './cloud/config'
 import { useEffect, useState } from 'react'
@@ -126,6 +127,7 @@ export function Landing() {
         </a>
         <nav>
           <a href="#workspace">Live demo</a>
+          <a href="#helps">What it does</a>
           <a href="#ownership">Backups</a>
           <a href="#access">Pricing</a>
           <a href="#help">FAQ</a>
@@ -162,6 +164,7 @@ export function Landing() {
           <Plate />
         </section>
         <ThreadDemo />
+        <Helps />
         <section id="ownership">
           <div className="wrap section divided">
             <div>
