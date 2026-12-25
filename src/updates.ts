@@ -19,9 +19,13 @@ export const pending = () => !!registration?.waiting && !!registration.active
 export async function check() {
   if (!registration)
     throw Error('Offline installation is unavailable in this window. Try a supported browser over HTTPS.')
-  await registration.update()
-  const worker = registration.installing
-  if (worker)
+  const reg = registration
+  const arriving = new Promise((resolve) => reg.addEventListener('updatefound', resolve, { once: true }))
+  await reg.update()
+  // The browser can finish looking a moment before it announces what it found.
+  if (!reg.installing && !reg.waiting) await Promise.race([arriving, new Promise((r) => setTimeout(r, 1000))])
+  const worker = reg.installing
+  if (worker?.state === 'installing')
     await new Promise<void>((resolve, reject) => {
       worker.onstatechange = () => {
         if (worker.state === 'installed' || worker.state === 'activated') resolve()
