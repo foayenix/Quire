@@ -1,6 +1,5 @@
 import { Helps } from './Helps'
 import { ThreadDemo } from './ThreadDemo'
-import { cloud, desktop } from './cloud/config'
 import { useEffect, useState } from 'react'
 import './styles/landing.css'
 
@@ -190,54 +189,19 @@ export function Landing() {
             </div>
           </div>
         </section>
-        <section id="access" className="wrap section">
-          <div className="kicker">Pricing</div>
-          <h2>Start for free.</h2>
-          <div className="steps plans">
-            <article>
-              <div className="kicker">AVAILABLE NOW</div>
-              <h3>Web beta</h3>
-              <h4>Free</h4>
-              <p>
-                Local projects, PDF reading, manuscript export and free backup files. Keep separate copies during
-                the beta.
-              </p>
-              <a className="launch" href="/?app">
-                Open beta →
-              </a>
-            </article>
-            <article>
-              <div className="kicker">{desktop ? 'DESKTOP' : 'PROPOSED'}</div>
-              <h3>Desktop</h3>
-              <h4>
-                £39 <small>once</small>
-              </h4>
-              <p>
-                Desktop download with guided updates. Keep the purchased version and back up locally without a
-                subscription.
-              </p>
-              {desktop && (
-                <a className="launch" href="/?app&account">
-                  Desktop account →
-                </a>
-              )}
-            </article>
-            <article>
-              <div className="kicker">{cloud ? 'OPTIONAL' : 'PROPOSED'}</div>
-              <h3>Cloud backup</h3>
-              <h4>
-                £4.99 <small>/ month</small>
-              </h4>
-              <p>
-                20 GB for encrypted backups you upload. Keep up to 20 versions of 1 GB each. Local backups stay
-                free.
-              </p>
-              {cloud && (
-                <a className="launch" href="/?app&account">
-                  Cloud account →
-                </a>
-              )}
-            </article>
+        <section id="access" className="wrap section divided">
+          <div>
+            <div className="kicker">Pricing</div>
+            <h2>Free during the beta.</h2>
+          </div>
+          <div>
+            <p>
+              Local projects, PDF reading, manuscript export and free backup files. Keep separate copies during the
+              beta.
+            </p>
+            <a className="launch" href="/?app">
+              Open beta →
+            </a>
           </div>
         </section>
         <section id="help" className="wrap section divided">
