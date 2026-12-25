@@ -1,8 +1,5 @@
-import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs'
-import PdfWorker from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
 import type { ImportDraft } from '../store'
-
-pdfjs.GlobalWorkerOptions.workerSrc = PdfWorker
+import { openPdf } from './openPdf'
 
 /** In-memory blobs for imported PDFs (mirrored to IndexedDB in Stage 14). */
 export const pdfBlobs = new Map<string, Blob>()
@@ -20,7 +17,7 @@ function guessCitationKey(authors: string, year: string): string {
 export async function parsePdf(file: File): Promise<Omit<ImportDraft, 'dropPosition'>> {
   const started = performance.now()
   const buf = await file.arrayBuffer()
-  const task = pdfjs.getDocument({ data: buf })
+  const task = openPdf(buf)
   const doc = await task.promise
 
   let title = ''

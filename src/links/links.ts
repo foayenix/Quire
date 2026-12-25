@@ -15,7 +15,7 @@ import { squash, type PaperPassage } from './passages'
 
 const SIZE = 384
 /** Change this whenever the model or the way papers are split changes, and papers are read again. */
-const VERSION = 1
+const VERSION = 2
 /** Below this, passages share a subject at best. */
 const CLOSE = 0.45
 const SHOWN = 4
@@ -58,6 +58,8 @@ function measure(texts: string[], downloading: (percent: number) => void) {
 interface ReadPaper {
   version: number
   passages: PaperPassage[]
+  /** Most of its pages are pictures, with no text to search */
+  scanned: boolean
   /** One row of SIZE numbers per passage. Shorter than passages while a long book is part read. */
   vectors: Float32Array
 }
@@ -87,7 +89,7 @@ async function readPaper(source: Source, progress: Progress, wanted: () => boole
     if (!blob) return
     progress(label, 0)
     const { readPages } = await import('./readPages')
-    paper = { version: VERSION, passages: await readPages(blob), vectors: new Float32Array() }
+    paper = { version: VERSION, ...(await readPages(blob)), vectors: new Float32Array() }
     await db.put('papers', paper, fileId)
   }
   const { passages } = paper
@@ -173,6 +175,7 @@ export async function findLinks(queries: LinkQuery[]) {
           throw e
         })
         if (!wanted()) return
+        if (paper?.scanned) unread.push(source.id)
         if (paper?.passages.length) {
           library.push({ source, ...paper })
           continue
@@ -182,7 +185,7 @@ export async function findLinks(queries: LinkQuery[]) {
       if (own.length) {
         const passages = own.map((h) => ({ page: h.page, text: h.text, highlightId: h.id }))
         library.push({ source, passages, vectors: await measureAll(passages.map((p) => p.text), progress) })
-      } else unread.push(source.id)
+      } else if (!unread.includes(source.id)) unread.push(source.id)
     }
     if (!wanted()) return
     progress('Comparing with your words')

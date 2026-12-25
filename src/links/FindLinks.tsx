@@ -86,7 +86,7 @@ export function FindLinks({
             </section>
           )
         })}
-      {!mine && searched.length > 0 && !some && <p>Nothing in your papers comes close to these words.</p>}
+      {!mine && searched.length > 0 && !some && <p>Nothing Tokasi could read in your papers comes close to these words.</p>}
       {!mine && searched.length > 0 && <Unread />}
     </div>
   )
@@ -99,9 +99,9 @@ function Unread() {
   return (
     <details className="unread">
       <summary>
-        {titles.length} {titles.length === 1 ? 'source has' : 'sources have'} no text to search
+        {titles.length} {titles.length === 1 ? 'source has' : 'sources have'} little or no text to search
       </summary>
-      <p>These have no PDF, or are scans without selectable text: {titles.join('; ')}.</p>
+      <p>These have no PDF, or are mostly scanned pages without selectable text: {titles.join('; ')}.</p>
     </details>
   )
 }

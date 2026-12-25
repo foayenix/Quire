@@ -15,6 +15,10 @@ Voice notes raised the database to version 4 and the backup format to version 2.
 
 Speech models are pinned to exact Hugging Face revisions in src/voice/speech.ts. When changing one, update its size too, then run tests/voice.py with SPEECH_WAV.
 
+## PDF support files
+
+vite.config.ts copies PDF.js's image decoders, character tables and fonts into a folder named after its version. Without them, scanned pages are blank. Open PDFs only through src/pdf/openPdf.ts, which points to them. The decoders are saved for offline use at install and the rest when first needed. Run tests/scans.py after updating PDF.js.
+
 ## Link suggestions
 
 The text and measurements read from PDFs live in a separate browser database, tokasi-links. It can be rebuilt at any time, so it is not backed up and its version is independent of the library. Raise VERSION in src/links/links.ts after changing the model in src/links/model.ts or how src/links/passages.ts splits papers, then run tests/links.py with LINK_MODEL.

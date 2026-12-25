@@ -25,7 +25,10 @@ paper('insects.pdf','Insect decline in reserves','C. Hallmann',[
 paper('sleep.pdf','Sleep and memory','R. Stickgold',[
  'Participants who slept after learning remembered more word pairs than participants who stayed awake. The benefit was largest after a full night of sleep.',
  'A short nap did not improve recall in our sample, which challenges the claim that any amount of sleep strengthens memory.'])
-scan=fitz.open();scan.new_page().draw_rect((80,80,300,300),fill=(.2,.3,.6));scan.set_metadata({'title':'Scanned chapter','author':'Old Press'});scan.save(str(Path(work.name)/'scan.pdf'))
+scan=fitz.open()
+scan.new_page().insert_textbox((60,60,400,300),'Please do not send automated queries of any sort to our system. Contact us if you need access to large files.')
+for _ in range(3):scan.new_page().draw_rect((80,80,300,300),fill=(.2,.3,.6))
+scan.set_metadata({'title':'Scanned chapter','author':'Old Press'});scan.save(str(Path(work.name)/'scan.pdf'))
 wav=Path(work.name)/'thought.wav'
 with wave.open(str(wav),'wb') as w:
  w.setnchannels(1);w.setsampwidth(2);w.setframerate(16000);w.writeframes(b'\x10\x10'*16000)
@@ -82,7 +85,7 @@ try:
   assert '76 percent' in groups.nth(0).locator('.suggestion').first.inner_text(),text
   assert 'short nap did not improve' in groups.nth(1).inner_text(),text
   assert 'Bosch' not in text,'Reference lists are not evidence'
-  assert '1 source has no text to search' in text
+  assert '1 source has little or no text to search' in text
   assert not p.evaluate(READ,'stitches') and not p.evaluate(READ,'highlights'),'Suggestions must change nothing'
   assert p.locator('[data-suggested]').count()>=2
   snap(p,'links-found')

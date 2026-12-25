@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { getDocument, TextLayer, type PDFDocumentProxy } from 'pdfjs-dist/legacy/build/pdf.mjs'
+import { TextLayer, type PDFDocumentProxy } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import { getDB } from '../db'
 import { freeSpot, addSection } from '../model/work'
 import { getState, useApp, setState, setUI, newId } from '../store'
 import { closeReader } from './openReader'
 import type { Source, Highlight } from '../model/types'
 import { PassageVoice } from '../voice/VoiceNotes'
-import '../pdf/parsePdf'
+import { openPdf } from '../pdf/openPdf'
 import { Judge } from '../links/FindLinks'
 import { locate } from '../links/locate'
 
@@ -35,13 +35,13 @@ export function PdfReader({ source }: { source: Source }) {
   }, [selected, source.id])
   useEffect(() => {
     let stopped = false,
-      task: ReturnType<typeof getDocument> | undefined
+      task: ReturnType<typeof openPdf> | undefined
     async function open() {
       const blob = await (await getDB()).get('files', source.fileId!)
       if (!blob) throw Error('Missing PDF')
       const data = await blob.arrayBuffer()
       if (stopped) return
-      task = getDocument({ data })
+      task = openPdf(data)
       const document = await task.promise
       if (!stopped) {
         go((current) => Math.min(current, document.numPages))
