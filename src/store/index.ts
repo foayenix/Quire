@@ -10,14 +10,15 @@ import type {
   Thesis,
   ThreadType,
   Viewport,
+  VoiceNote,
 } from '../model/types'
 
-export type Overlay = 'vault' | 'desk' | 'search' | 'settings' | 'import' | 'export' | 'help' | null
+export type Overlay = 'vault' | 'desk' | 'voice' | 'search' | 'settings' | 'import' | 'export' | 'help' | null
 export type Panel = 'spine' | 'review' | null
 export type View = 'canvas' | 'reader' | 'library'
 
 export interface Selection {
-  kind: 'source' | 'block' | 'quote' | 'stitch'
+  kind: 'source' | 'block' | 'quote' | 'voice' | 'stitch'
   id: string
 }
 
@@ -34,7 +35,23 @@ export interface DragCite {
   pickType?: ThreadType
 }
 
+/** What a recording is about, fixed when it starts */
+export interface VoiceTarget {
+  sourceId?: string
+  page?: number
+  highlightId?: string
+}
+export interface VoiceJob {
+  phase: 'waiting' | 'downloading' | 'transcribing' | 'failed'
+  progress?: number
+  error?: string
+}
+
 export interface UIState {
+  recording: { phase: 'asking' | 'recording' | 'saving'; startedAt: number; target: VoiceTarget } | null
+  voiceJobs: Record<string, VoiceJob>
+  /** note to show when Voice notes opens */
+  voiceFocus?: string
   returnToDesk?:{filter:string;tab:string;scroll:number}
   draftTarget?:string
   readerOrigin?:'library'
@@ -96,6 +113,7 @@ export interface AppState {
   stitches: Stitch[]
   regions: Region[]
   quoteCards: QuoteCard[]
+  voiceNotes: VoiceNote[]
   ui: UIState
   hydrated: boolean
 }
@@ -117,7 +135,10 @@ export const initialState: AppState = {
   stitches: [],
   regions: [],
   quoteCards: [],
+  voiceNotes: [],
   ui: {
+    recording: null,
+    voiceJobs: {},
     view: 'canvas',
     readerSourceId: null,
     savedViewport: null,

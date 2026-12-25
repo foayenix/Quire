@@ -74,6 +74,8 @@ export interface Block {
   /** Kicker label, e.g. "3.2 — Situated knowledge" */
   kicker: string
   passageId?: string
+  /** The voice note this section's first words were spoken in */
+  voiceNoteId?: string
   sentences: Sentence[]
   position: XY
   width: number
@@ -91,6 +93,27 @@ export interface QuoteCard {
   id: string
   highlightId: string
   position: XY
+}
+
+/** A recorded thought. The recording and the words first heard in it are never rewritten; `text` is the writer's. */
+export interface VoiceNote {
+  id: string
+  createdAt: number
+  /** Length of the recording in seconds */
+  seconds: number
+  /** id into the `files` IDB store. Missing only when a recovery point outlives a deleted recording. */
+  fileId?: string
+  /** File name, when the recording was uploaded */
+  name?: string
+  text: string
+  /** Untouched transcript, set once the recording has been transcribed */
+  heard?: string
+  /** What the thought is about: a passage, a page, or nothing in particular */
+  sourceId?: string
+  page?: number
+  highlightId?: string
+  /** Place on the canvas, when it has one */
+  position?: XY
 }
 
 export interface Stitch {

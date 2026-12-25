@@ -5,6 +5,7 @@ import { freeSpot, addSection } from '../model/work'
 import { getState, useApp, setState, setUI, newId } from '../store'
 import { closeReader } from './openReader'
 import type { Source, Highlight } from '../model/types'
+import { PassageVoice } from '../voice/VoiceNotes'
 import '../pdf/parsePdf'
 
 export function PdfReader({ source }: { source: Source }) {
@@ -230,6 +231,7 @@ export function PdfReader({ source }: { source: Source }) {
       <aside>
         <small>HIGHLIGHTS · {notes.length}</small>
         <p>Select text and choose Highlight. Write alongside a passage, then choose which sentence to cite.</p>
+        <PassageVoice sourceId={source.id} page={page} />
         {[...notes]
           .sort((x, y) => Number(y.id === selected) - Number(x.id === selected))
           .map((h) => (
@@ -260,6 +262,7 @@ export function PdfReader({ source }: { source: Source }) {
                   }))
                 }
               />
+              <PassageVoice sourceId={source.id} page={h.page} highlightId={h.id} />
               <button className="tk-btn primary" onClick={() => addSection(h.id)}>
                 {a.blocks.some((b) => b.passageId === h.id) ? 'Continue draft' : 'Write from passage'}
               </button>{' '}

@@ -11,6 +11,7 @@ import { StitchGlyph } from '../components/glyphs'
 type Pane =
   | 'First steps'
   | 'Sources & reading'
+  | 'Voice notes'
   | 'Threads & footnotes'
   | 'Writing blocks'
   | 'The Spine & export'
@@ -21,6 +22,7 @@ type Pane =
 const PANES: Pane[] = [
   'First steps',
   'Sources & reading',
+  'Voice notes',
   'Threads & footnotes',
   'Writing blocks',
   'The Spine & export',
@@ -280,6 +282,39 @@ export function HelpModal() {
                 From the Spine, <em>Export</em> assembles the whole manuscript — prose in Spine order, footnotes,
                 and bibliography — as .docx, LaTeX or a printed PDF. The citation style (Chicago, APA, MLA) is chosen in Settings,
                 and changing it re-lays every footnote for you.
+              </P>
+            </>
+          )}
+
+          {pane === 'Voice notes' && (
+            <>
+              <H>Voice notes</H>
+              <P>
+                Say what you think while you read. In the Reader, highlight a passage and choose{' '}
+                <em>Talk about this passage</em>. Turn pages while you talk, then choose <em>Stop &amp; save</em>.
+                For a thought about nothing in particular, choose <em>Voice</em> on the canvas. It lands there as a
+                card you can move.
+              </P>
+              <Sub>Turning speech into text</Sub>
+              <P>
+                Open Voice, pick the language you speak and choose <em>Download and transcribe</em>. The speech
+                model comes from Hugging Face once, then works offline on this device. It is free, and your
+                recordings are not sent anywhere. The more accurate model is a larger download and takes longer.
+              </P>
+              <P>
+                Expect mistakes, especially in names, technical terms and quick speech. Listen again and correct the
+                words. The original transcript stays with the note, so you can always go back to it.
+              </P>
+              <Sub>From a thought to a draft</Sub>
+              <P>
+                <em>Start a section with these words</em> opens a section with exactly what you said. If the note is
+                about a passage, choose <em>Cite</em> to link it. The section keeps a link back to your recording.
+              </P>
+              <Sub>Recordings you already have</Sub>
+              <P>
+                Choose <em>Upload a recording</em> for M4A, MP3 or WAV files up to 30 minutes long. Backups include
+                your recordings. Deleting a voice note erases its recording from this library, but not from backups
+                you have already downloaded.
               </P>
             </>
           )}

@@ -11,6 +11,7 @@ const types = {
   '.css': 'text/css',
   '.woff2': 'font/woff2',
   '.png': 'image/png',
+  '.wasm': 'application/wasm',
   '.webmanifest': 'application/manifest+json',
 }
 // These three names form the storage identity. Do not change with versions or installer locations.
@@ -33,8 +34,14 @@ else {
   app.whenReady().then(() => {
     const root = app.isPackaged ? path.join(app.getAppPath(), 'web') : path.resolve(__dirname, '../dist')
     const lib = session.fromPartition('persist:tokasi')
-    lib.setPermissionRequestHandler((_w, _p, reply) => reply(false))
-    lib.setPermissionCheckHandler(() => false)
+    // The microphone, for voice notes, and nothing else. The camera shares its permission name.
+    const ours = (w) => !!win && w === win.webContents && w.getURL().startsWith(base + '/')
+    lib.setPermissionRequestHandler((w, permission, reply, details) =>
+      reply(ours(w) && permission === 'media' && details.mediaTypes?.join() === 'audio'),
+    )
+    lib.setPermissionCheckHandler(
+      (w, permission, _origin, details) => ours(w) && permission === 'media' && details.mediaType === 'audio',
+    )
     lib.protocol.handle('tokasi', async (req) => {
       const url = new URL(req.url)
       const name = url.pathname === '/' ? 'index.html' : url.pathname.slice(1)
@@ -50,7 +57,7 @@ else {
           headers: {
             'Content-Type': types[path.extname(name)],
             'Content-Security-Policy':
-              "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' http://localhost:11434; worker-src 'self' blob:; img-src 'self' data: blob:; base-uri 'none'; frame-src 'none'; object-src 'none'",
+              "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' http://localhost:11434 https://huggingface.co https://*.huggingface.co https://*.hf.co; media-src blob:; worker-src 'self' blob:; img-src 'self' data: blob:; base-uri 'none'; frame-src 'none'; object-src 'none'",
           },
         })
       } catch {

@@ -25,6 +25,16 @@ export function StitchGlyph({ size = 14, color = 'currentColor' }: GlyphProps) {
   )
 }
 
+/** Microphone — voice notes. */
+export function MicIcon({ size = 14, color = 'currentColor' }: GlyphProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke={color} strokeWidth={1.5} strokeLinecap="round" aria-hidden="true">
+      <rect x={5.6} y={1.5} width={4.8} height={8} rx={2.4} />
+      <path d="M3 7.6a5 5 0 0 0 10 0M8 12.6v2" />
+    </svg>
+  )
+}
+
 /** Spine glyph — three sheets crossed by a dashed vertical stitch. */
 export function SpineGlyph({
   size = 14,

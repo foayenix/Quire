@@ -61,6 +61,7 @@ const project = z.object({
       id,
       kicker: text,
       passageId: id.optional(),
+      voiceNoteId: id.optional(),
       sentences: z.array(z.object({ id, text })),
       position: xy,
       width: n,
@@ -84,14 +85,34 @@ const project = z.object({
   ),
   regions: z.array(z.object({ id, label: text, position: xy })),
   quoteCards: z.array(z.object({ id, highlightId: id, position: xy })),
+  // Absent from version 1 archives and from recovery points made before voice notes.
+  voiceNotes: z
+    .array(
+      z.object({
+        id,
+        createdAt: n,
+        seconds: n,
+        fileId: id.optional(),
+        name: text.optional(),
+        text,
+        heard: text.optional(),
+        sourceId: id.optional(),
+        page: n.optional(),
+        highlightId: id.optional(),
+        position: xy.optional(),
+      }),
+    )
+    .default([]),
 })
+// A restored blob is played back with this type, so accept nothing but audio.
+const audio = z.string().regex(/^audio\/[\w.+-]+(;\s*codecs=[\w.,"-]+)?$/)
 const schema = z.object({
   format: z.literal('tokasi'),
-  version: z.literal(1),
+  version: z.union([z.literal(1), z.literal(2)]),
   created: n,
   build: text,
   projects: z.array(project).min(1),
-  files: z.array(z.object({ id, size: n.int().positive(), hash: text })),
+  files: z.array(z.object({ id, size: n.int().positive(), hash: text, type: audio.optional() })),
 })
 type Project = z.infer<typeof project>
 function checked(p: Project) {
@@ -118,7 +139,19 @@ function checked(p: Project) {
 // so copies leave it out. The library's own records are not changed here.
 function attached(p: Project): Project {
   const sentences = new Map(p.blocks.map((b) => [b.id, new Set(b.sentences.map((t) => t.id))]))
-  return { ...p, stitches: p.stitches.filter((s) => sentences.get(s.blockId)?.has(s.sentenceId)) }
+  // A voice note outlives whatever it was about.
+  const sources = new Set(p.sources.map((s) => s.id))
+  const passages = new Map(p.highlights.map((h) => [h.id, h.sourceId]))
+  return {
+    ...p,
+    stitches: p.stitches.filter((s) => sentences.get(s.blockId)?.has(s.sentenceId)),
+    voiceNotes: p.voiceNotes.map((v) => {
+      if (v.sourceId && !sources.has(v.sourceId))
+        return { ...v, sourceId: undefined, page: undefined, highlightId: undefined }
+      if (v.highlightId && passages.get(v.highlightId) !== v.sourceId) return { ...v, highlightId: undefined }
+      return v
+    }),
+  }
 }
 async function collect() {
   const db = await getDB()
@@ -155,7 +188,9 @@ async function hash(data: Blob) {
   const digest = await crypto.subtle.digest('SHA-256', await data.arrayBuffer())
   return Array.from(new Uint8Array(digest), (v) => v.toString(16).padStart(2, '0')).join('')
 }
-const magic = 'TOKASI01'
+// Version 1 held PDFs only. Older releases refuse version 2 by its header rather than dropping recordings.
+const magic = 'TOKASI02'
+const readable = /^TOKASI0[12]$/
 const headerSize = 80
 export async function backupBlob() {
   await flushSave()
@@ -170,8 +205,15 @@ export async function backupBlob() {
     files.push({ id, size: blob.size, hash: await hash(blob) })
     chunks.push(blob)
   }
+  for (const id of new Set(projects.flatMap((p) => p.voiceNotes.flatMap((v) => (v.fileId ? [v.fileId] : []))))) {
+    const blob = await db.get('files', id)
+    if (!blob)
+      throw Error('A voice recording is missing. Backup stopped to avoid making an incomplete copy.')
+    files.push({ id, size: blob.size, hash: await hash(blob), type: blob.type })
+    chunks.push(blob)
+  }
   const manifest = new Blob([
-    JSON.stringify({ format: 'tokasi', version: 1, created: Date.now(), build: __BUILD__, projects, files }),
+    JSON.stringify({ format: 'tokasi', version: 2, created: Date.now(), build: __BUILD__, projects, files }),
   ])
   if (manifest.size > 64 * 1024 * 1024)
     throw Error('This library exceeds the 64 MB text limit. PDF sizes are separate.')
@@ -180,7 +222,12 @@ export async function backupBlob() {
 }
 export async function inspect(blob: Blob) {
   const header = await blob.slice(0, headerSize).text()
-  if (!header.startsWith(magic)) throw Error('Choose a Tokasi version 1 archive.')
+  if (!readable.test(header.slice(0, 8)))
+    throw Error(
+      header.startsWith('TOKASI')
+        ? 'This backup comes from a newer Tokasi. Update the app, then try again.'
+        : 'Choose a .tokasi backup file.',
+    )
   const size = Number(header.slice(8, 16))
   if (!Number.isSafeInteger(size) || size <= 0 || size > 64 * 1024 * 1024) throw Error('Invalid backup header.')
   let at = headerSize + size
@@ -189,16 +236,18 @@ export async function inspect(blob: Blob) {
   const data = schema.parse(JSON.parse(await manifest.text()))
   const files = new Map<string, Blob>()
   for (const f of data.files) {
-    const pdf = blob.slice(at, at + f.size, 'application/pdf')
-    if (f.size !== pdf.size || files.has(f.id) || (await hash(pdf)) !== f.hash)
-      throw Error('Damaged or missing PDF. Restore cancelled.')
-    files.set(f.id, pdf)
+    const file = blob.slice(at, at + f.size, f.type ?? 'application/pdf')
+    if (f.size !== file.size || files.has(f.id) || (await hash(file)) !== f.hash)
+      throw Error('Damaged or missing PDF or recording. Restore cancelled.')
+    files.set(f.id, file)
     at += f.size
   }
   if (at !== blob.size) throw Error('Unexpected data after the backup.')
   for (const p of data.projects) {
     checked(p)
     if (p.sources.some((s) => s.fileId && !files.has(s.fileId))) throw Error('Missing PDF in archive.')
+    if (p.voiceNotes.some((v) => v.fileId && !files.has(v.fileId)))
+      throw Error('Missing voice recording in archive.')
   }
   return { ...data, files }
 }
@@ -215,6 +264,13 @@ export async function restore(projects: Project[], files?: Map<string, Blob>) {
           ids.set(s.fileId, newId('file'))
         } else if (!(await db.getKey('files', s.fileId))) throw Error('The local snapshot is missing a PDF.')
       }
+  // Deleting a recording removes it for good, so a recovery point may bring back only the words.
+  const gone = new Set<string>()
+  for (const v of projects.flatMap((p) => p.voiceNotes))
+    if (v.fileId) {
+      if (files) ids.set(v.fileId, newId('file'))
+      else if (!(await db.getKey('files', v.fileId))) gone.add(v.fileId)
+    }
   const copies = projects.map((p) => ({
     ...p,
     thesis: {
@@ -225,6 +281,9 @@ export async function restore(projects: Project[], files?: Map<string, Blob>) {
       lastSavedAt: Date.now(),
     },
     sources: p.sources.map((s) => (s.fileId && files ? { ...s, fileId: ids.get(s.fileId) } : s)),
+    voiceNotes: p.voiceNotes.map((v) =>
+      !v.fileId ? v : { ...v, fileId: gone.has(v.fileId) ? undefined : files ? ids.get(v.fileId) : v.fileId },
+    ),
   }))
   const tx = db.transaction(['thesis', 'files', ...ENTITY_STORES], 'readwrite')
   const writes: Promise<unknown>[] = [tx.done]

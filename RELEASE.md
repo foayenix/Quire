@@ -9,6 +9,12 @@ Keep the same origin, installed-app ID, database name (quire) and project identi
 5. On the first app open after a build change, the client stores a local recovery point and retains the two most recent prior versions. Snapshots reference original immutable PDF IDs. They share browser storage with the active library. They do not replace external backups.
 6. On failure, stop rollout. Preserve the current library and the previous deployment. Revert code on the same origin only if the previous build understands the current schema. Otherwise issue a forward repair. Restore a verified .tokasi archive as copies if needed. Never ask users to clear storage.
 
+## Voice notes and rollback
+
+Voice notes raised the database to version 4 and the backup format to version 2. The database change adds one store and leaves existing records alone. A browser will not open a version 4 library with an older build, so after this release goes live, fix problems with a forward release instead of redeploying an earlier one.
+
+Speech models are pinned to exact Hugging Face revisions in src/voice/speech.ts. When changing one, update its size too, then run tests/voice.py with SPEECH_WAV.
+
 ## Commercial release gates
 
 The installable web beta is free. Desktop and Cloud prices are indicative. Before accepting payments, complete signed installer distribution, verify paid entitlement and cancellation, configure private storage and retention, and test cross-account access denial and full restoration with synthetic data. Verify store licences, support arrangements and privacy terms before commercial launch.

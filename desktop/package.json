@@ -14,7 +14,7 @@
     "files":["main.cjs","preload.cjs",{"from":"../dist","to":"web","filter":["**/*"]}],
     "directories":{"output":"build"},
     "icon":"../public/icon-512.png",
-    "mac":{"target":["dmg","zip"],"category":"public.app-category.productivity","hardenedRuntime":true},
+    "mac":{"target":["dmg","zip"],"category":"public.app-category.productivity","hardenedRuntime":true,"entitlements":"entitlements.mac.plist","entitlementsInherit":"entitlements.mac.plist","extendInfo":{"NSMicrophoneUsageDescription":"Tokasi records voice notes when you choose Record. Recordings stay on this computer."}},
     "win":{"target":"nsis"},
     "nsis":{"oneClick":false,"deleteAppDataOnUninstall":false},
     "linux":{"target":"AppImage","category":"Office"}

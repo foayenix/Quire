@@ -1,4 +1,5 @@
 import { getState, setState, setUI, newId, type AppState } from '../store'
+import { rebuildSentences } from './sentences'
 import type { Block, XY } from './types'
 
 // Use canvas coordinates even if a new card is created away from the canvas.
@@ -7,6 +8,7 @@ export function freeSpot(s: AppState, preferred: XY, width: number, height: numb
   const occupied = [
     ...s.sources.map((x) => ({ ...x.position, w: 200, h: 110 + 20 * Math.floor(x.title.length / 24) })),
     ...s.quoteCards.map((x) => ({ ...x.position, w: 230, h: 135 })),
+    ...s.voiceNotes.flatMap((x) => (x.position ? [{ ...x.position, w: 230, h: 150 }] : [])),
     ...s.blocks
       .filter((b) => !b.reserved)
       .map((b) => ({
@@ -22,8 +24,9 @@ export function freeSpot(s: AppState, preferred: XY, width: number, height: numb
     const obj =
       s.sources.find((x) => x.id === id) ??
       s.blocks.find((x) => x.id === id) ??
-      s.quoteCards.find((x) => x.id === id)
-    if (!obj) continue
+      s.quoteCards.find((x) => x.id === id) ??
+      s.voiceNotes.find((x) => x.id === id)
+    if (!obj?.position) continue
     const rect = el.getBoundingClientRect()
     if (rect.width) occupied.push({ ...obj.position, w: rect.width / zoom, h: rect.height / zoom })
   }
@@ -68,9 +71,10 @@ export function openDraft(id: string) {
   })
 }
 
-export function addSection(passageId?: string) {
+/** Open a new section, beside a passage and optionally opening with words the writer spoke. */
+export function addSection(passageId?: string, spoken?: { id: string; text: string }) {
   const s = getState()
-  const pending = passageId && s.blocks.find((b) => b.passageId === passageId)
+  const pending = passageId && !spoken && s.blocks.find((b) => b.passageId === passageId)
   if (pending) {
     openDraft(pending.id)
     return
@@ -86,7 +90,10 @@ export function addSection(passageId?: string) {
       320,
       190,
     ),
-    sentences: [{ id: newId('sent'), text: '' }],
+    sentences: spoken?.text.trim()
+      ? rebuildSentences([], spoken.text.trim())
+      : [{ id: newId('sent'), text: '' }],
+    voiceNoteId: spoken?.id,
     spineIndex: 1 + Math.max(-1, ...s.blocks.map((b) => b.spineIndex ?? -1)),
     passageId,
   }

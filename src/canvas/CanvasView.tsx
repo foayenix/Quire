@@ -20,6 +20,7 @@ import { SpineTab } from './SpineTab'
 import { SourceCardNode } from './nodes/SourceCardNode'
 import { WritingBlockNode } from './nodes/WritingBlockNode'
 import { QuoteCardNode } from './nodes/QuoteCardNode'
+import { VoiceNoteNode } from './nodes/VoiceNoteNode'
 import { RegionLabelNode } from './nodes/RegionLabelNode'
 import { SavedIndicator } from './SavedIndicator'
 import { ThemeToggle } from '../components/ThemeToggle'
@@ -39,6 +40,7 @@ const nodeTypes: NodeTypes = {
   source: SourceCardNode,
   block: WritingBlockNode,
   quote: QuoteCardNode,
+  voice: VoiceNoteNode,
   region: RegionLabelNode,
 }
 
@@ -56,6 +58,9 @@ function buildNodes(app: AppState): Node[] {
       .filter((b) => !b.reserved)
       .map<Node>((b) => ({ id: b.id, type: 'block', position: b.position, data: {} })),
     ...app.quoteCards.map<Node>((q) => ({ id: q.id, type: 'quote', position: q.position, data: {} })),
+    ...app.voiceNotes.flatMap<Node>((v) =>
+      v.position ? [{ id: v.id, type: 'voice', position: v.position, data: {} }] : [],
+    ),
   ]
 }
 
@@ -64,6 +69,7 @@ function CanvasInner() {
   const { screenToFlowPosition, setCenter } = useReactFlow()
   const { mapMode, zoom } = useMapMode()
   const hasContent = app.sources.length > 0 || app.blocks.length > 0
+  const hasVoice = app.voiceNotes.some((v) => v.position)
 
   const [nodes, setNodes, onNodesChange] = useNodesState(buildNodes(getState()))
 
@@ -75,8 +81,9 @@ function CanvasInner() {
     const obj =
       s.sources.find((o) => o.id === id) ??
       s.blocks.find((o) => o.id === id) ??
-      s.quoteCards.find((o) => o.id === id)
-    if (obj) {
+      s.quoteCards.find((o) => o.id === id) ??
+      s.voiceNotes.find((o) => o.id === id)
+    if (obj?.position) {
       const w = 'width' in obj && typeof obj.width === 'number' ? obj.width : 200
       setCenter(obj.position.x + w / 2, obj.position.y + 60, { zoom: 1, duration: 500 })
     }
@@ -89,7 +96,7 @@ function CanvasInner() {
       const selected = new Set(prev.filter((n) => n.selected).map((n) => n.id))
       return buildNodes(app).map((n) => (selected.has(n.id) ? { ...n, selected: true } : n))
     })
-  }, [app.sources, app.blocks, app.quoteCards, app.regions, setNodes])
+  }, [app.sources, app.blocks, app.quoteCards, app.voiceNotes, app.regions, setNodes])
 
   const onNodeDragStop = useCallback((_e: unknown, node: Node) => {
     const patch = (arr: Array<{ id: string; position: { x: number; y: number } }>) =>
@@ -98,6 +105,8 @@ function CanvasInner() {
     if (node.type === 'source') setState({ sources: patch(s.sources) as AppState['sources'] })
     else if (node.type === 'block') setState({ blocks: patch(s.blocks) as AppState['blocks'] })
     else if (node.type === 'quote') setState({ quoteCards: patch(s.quoteCards) as AppState['quoteCards'] })
+    else if (node.type === 'voice')
+      setState({ voiceNotes: s.voiceNotes.map((v) => (v.id === node.id ? { ...v, position: node.position } : v)) })
     else if (node.type === 'region') setState({ regions: patch(s.regions) as AppState['regions'] })
   }, [])
 
@@ -107,7 +116,7 @@ function CanvasInner() {
       if (getState().ui.selection?.kind !== 'stitch') setUI({ selection: null })
       return
     }
-    const kind = first.type === 'source' ? 'source' : first.type === 'block' ? 'block' : 'quote'
+    const kind = first.type === 'source' ? 'source' : first.type === 'block' ? 'block' : first.type === 'voice' ? 'voice' : 'quote'
     setUI({ selection: { kind, id: first.id } })
   }, [])
 
@@ -307,7 +316,7 @@ function CanvasInner() {
         }
       />
 
-      {!hasContent && app.ui.onboardingStep === null && (
+      {!hasContent && !hasVoice && app.ui.onboardingStep === null && (
         <EmptyState onWriteBlock={addBlock} onImport={() => setUI({ overlay: 'import' })} />
       )}
 
@@ -320,6 +329,7 @@ function CanvasInner() {
         reviewOpen={app.ui.panel === 'review'}
         onAddBlock={addBlock}
         onImport={() => setUI({ overlay: 'import' })}
+        onVoice={() => setUI({ overlay: 'voice' })}
         onThread={() => setUI((u) => ({ activeTool: u.activeTool === 'thread' ? null : 'thread' }))}
         onReview={() => {
           const u = getState().ui

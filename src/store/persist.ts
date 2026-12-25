@@ -1,4 +1,4 @@
-import { ENTITY_STORES, getDB } from '../db'
+import { ENTITY_STORES, eraseRecordings, getDB, LibraryInUse } from '../db'
 import type { Thesis } from '../model/types'
 import { getState, newId, setState, setUI, subscribe } from './index'
 
@@ -16,7 +16,7 @@ let prior: unknown[] = []
 let cached = ''
 function fingerprint(): string {
   const s = getState()
-  const refs = [s.thesis, s.sources, s.highlights, s.blocks, s.stitches, s.regions, s.quoteCards]
+  const refs = [s.thesis, s.sources, s.highlights, s.blocks, s.stitches, s.regions, s.quoteCards, s.voiceNotes]
   if (refs.every((x, i) => x === prior[i])) return cached
   prior = refs
   const { lastSavedAt: _saved, ...thesisRest } = s.thesis
@@ -28,6 +28,7 @@ function fingerprint(): string {
     s.stitches,
     s.regions,
     s.quoteCards,
+    s.voiceNotes,
   ]))
 }
 
@@ -56,6 +57,7 @@ async function commit() {
       tx.objectStore('stitches').put(s.stitches, s.thesis.id),
       tx.objectStore('regions').put(s.regions, s.thesis.id),
       tx.objectStore('quoteCards').put(s.quoteCards, s.thesis.id),
+      tx.objectStore('voiceNotes').put(s.voiceNotes, s.thesis.id),
       tx.done,
     ])
     lastSaved = fp
@@ -110,13 +112,14 @@ async function migrateLegacy() {
 
 async function loadEntities(thesisId: string) {
   const db = await getDB()
-  const [sources, highlights, blocks, stitches, regions, quoteCards] = await Promise.all([
+  const [sources, highlights, blocks, stitches, regions, quoteCards, voiceNotes] = await Promise.all([
     db.get('sources', thesisId),
     db.get('highlights', thesisId),
     db.get('blocks', thesisId),
     db.get('stitches', thesisId),
     db.get('regions', thesisId),
     db.get('quoteCards', thesisId),
+    db.get('voiceNotes', thesisId),
   ])
   return {
     sources: sources ?? [],
@@ -125,6 +128,7 @@ async function loadEntities(thesisId: string) {
     stitches: stitches ?? [],
     regions: regions ?? [],
     quoteCards: quoteCards ?? [],
+    voiceNotes: voiceNotes ?? [],
   }
 }
 
@@ -150,6 +154,7 @@ function freshUI(thesis: Thesis) {
     editingBlockId: null,
     focusObjectId: null,
     readerHighlightId: null,
+    voiceFocus: undefined,
     findings: [],
     reviewBusy: false,
     importDraft: null,
@@ -188,6 +193,7 @@ export async function createThesis() {
     stitches: [],
     regions: [],
     quoteCards: [],
+    voiceNotes: [],
     theses: upsertThesis(st.theses, thesis),
   }))
   freshUI(thesis)
@@ -224,6 +230,7 @@ export async function switchThesis(id: string) {
       entities.stitches,
       entities.regions,
       entities.quoteCards,
+      entities.voiceNotes,
     ])
     setState({ thesis, ...entities })
     freshUI(thesis)
@@ -246,12 +253,14 @@ export async function deleteThesis(id: string) {
   if (getState().thesis.id === id) return
   try {
     const db = await getDB()
+    const spoken = (await db.get('voiceNotes', id)) ?? []
     const tx = db.transaction(['thesis', ...ENTITY_STORES], 'readwrite')
     await Promise.all([
       tx.objectStore('thesis').delete(id),
       ...ENTITY_STORES.map((store) => tx.objectStore(store).delete(id)),
       tx.done,
     ])
+    await eraseRecordings(spoken)
     setState((st) => ({ theses: st.theses.filter((t) => t.id !== id) }))
     setUI({ toast: 'Taken off the shelf. Its sources and stitches went with it.' })
   } catch {
@@ -299,10 +308,12 @@ async function hydrate() {
       setState((s) => ({ theses: [s.thesis] }))
       setUI({ onboardingStep: 1 })
     }
-  } catch {
+  } catch (error) {
     setUI({
       startupError:
-        'Could not open or safeguard your local library. Your existing records have been left in place. Check available storage and browser permissions, then retry.',
+        error instanceof LibraryInUse
+          ? 'An older Tokasi or Quire window is still open. Close it, then try again. Your library has not been changed.'
+          : 'Could not open or safeguard your local library. Your existing records have been left in place. Check available storage and browser permissions, then retry.',
     })
     return
   }

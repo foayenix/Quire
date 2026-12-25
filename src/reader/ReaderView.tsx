@@ -4,6 +4,7 @@ import type { Highlight, Stitch } from '../model/types'
 import { ChevronLeftIcon, StitchGlyph } from '../components/glyphs'
 import { ThemeToggle } from '../components/ThemeToggle'
 import {addSection,freeSpot} from '../model/work'
+import { PassageVoice } from '../voice/VoiceNotes'
 import { closeReader } from './openReader'
 import { sampleReaderContent, type ReaderContent } from './sampleText'
 
@@ -445,6 +446,7 @@ export function ReaderView() {
             </div>
           </div>
 
+          <PassageVoice sourceId={source.id} page={content?.sections[activeSection]?.page} />
           {filtered.map((h) => (
             <HighlightChip
               key={h.id}
@@ -781,6 +783,7 @@ function HighlightChip({
           <span style={{ font: '400 12.5px var(--font-sans)', color: 'var(--ink-secondary)' }}>not stitched</span>
         )}
       </div>
+      {selected&&<PassageVoice sourceId={highlight.sourceId} page={highlight.page} highlightId={highlight.id}/>}
       {selected&&<button className="tk-btn" style={{marginTop:10}} onClick={e=>{e.stopPropagation();addSection(highlight.id)}}>Write from passage</button>}
     </div>
   )

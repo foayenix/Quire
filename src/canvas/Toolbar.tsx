@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { PlusIcon, ImportIcon, StitchGlyph, ReviewIcon } from '../components/glyphs'
+import { PlusIcon, ImportIcon, MicIcon, StitchGlyph, ReviewIcon } from '../components/glyphs'
 
 function ToolButton({
   icon,
@@ -45,6 +45,7 @@ export function Toolbar({
   reviewOpen,
   onAddBlock,
   onImport,
+  onVoice,
   onThread,
   onReview,
 }: {
@@ -53,6 +54,7 @@ export function Toolbar({
   reviewOpen?: boolean
   onAddBlock?: () => void
   onImport?: () => void
+  onVoice?: () => void
   onThread?: () => void
   onReview?: () => void
 }) {
@@ -76,6 +78,7 @@ export function Toolbar({
     >
       <ToolButton icon={<PlusIcon />} label="Add block" onClick={onAddBlock} />
       <ToolButton icon={<ImportIcon />} label="Import source" onClick={onImport} />
+      <ToolButton icon={<MicIcon />} label="Voice" onClick={onVoice} />
       <ToolButton
         icon={<StitchGlyph />}
         label="Thread"

@@ -9,4 +9,5 @@ From the repository root use Python 3.11+ in a virtual environment. Install Play
 
 - Run `python tests/interface.py` after the production build to check the standalone demo, six responsive widths, keyboard and touch interaction, reading and citing on phones, persistence and dialog focus.
 - Run `python tests/continuity.py` for the PDF-to-manuscript journey, page and note recovery, search, and small-screen navigation.
+- Run `python tests/voice.py` for recording, uploads, linking, drafting, backups in both formats, deletion and refused microphones. It uses a synthetic tone and blocks the model download. To also run real speech recognition online and then offline, set SPEECH_WAV to a spoken WAV and SPEECH_EXPECT to a word in it.
 - Run `python tests/writing.py` for paragraph breaks, keyboard-accessible section ordering and review dismissals across restarts.

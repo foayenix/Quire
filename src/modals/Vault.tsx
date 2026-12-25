@@ -9,6 +9,12 @@ import { flushSave } from '../store/persist'
 
 const Account = lazy(() => import('../cloud/Account'))
 const date = (t: number) => new Date(t).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
+function contents(b: Backup) {
+  const files = [...b.files.values()]
+  const pdfs = files.filter((f) => f.type === 'application/pdf').length
+  const voices = files.length - pdfs
+  return pdfs + ' PDF(s)' + (voices ? ' and ' + voices + ' voice recording(s)' : '')
+}
 export function Vault() {
   const a = useApp()
   const [busy, lock] = useState(false),
@@ -59,8 +65,8 @@ export function Vault() {
       'Verified ' +
         verified.projects.length +
         ' project(s) and ' +
-        verified.files.size +
-        ' PDF(s). Check your downloads before closing this window.',
+        contents(verified) +
+        '. Check your downloads before closing this window.',
     )
   }
   useEffect(() => {
@@ -107,7 +113,7 @@ export function Vault() {
               <ol>
                 <li>
                   Download the full library after major edits and at least once a month. A .tokasi archive includes
-                  PDFs, drafts, highlights, notes, threads and settings.
+                  PDFs, drafts, highlights, notes, voice recordings, threads and settings.
                 </li>
                 <li>
                   Copy it to a second device or an encrypted drive. The archive itself is unencrypted. Keep older
@@ -139,8 +145,7 @@ export function Vault() {
               <div className="notice">
                 <strong>Verified · {date(archive.created)}</strong>
                 <p>
-                  {archive.projects.map((p) => p.thesis.title || 'Untitled').join(' · ')} · {archive.files.size}{' '}
-                  PDFs
+                  {archive.projects.map((p) => p.thesis.title || 'Untitled').join(' · ')} · {contents(archive)}
                 </p>
                 <button
                   className="tk-btn primary"

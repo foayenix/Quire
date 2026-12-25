@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useApp, setUI, getState } from '../store'
 import { SearchIcon } from '../components/glyphs'
+import { clock } from '../voice/VoiceNotes'
+import { MicIcon } from '../components/glyphs'
 import { blockWordCount } from '../model/derive'
 import { openReader } from '../reader/openReader'
 
 interface Result {
   key: string
-  group: 'Blocks' | 'Highlights' | 'Sources'
+  group: 'Blocks' | 'Highlights' | 'Voice notes' | 'Sources'
   render: (active: boolean) => ReactNode
   open: () => void
   showOnCanvas: () => void
@@ -116,6 +118,28 @@ export function SearchPalette() {
       })
     }
 
+    for (const v of app.voiceNotes) {
+      if (!v.text.toLowerCase().includes(ql)) continue
+      const open = () => setUI({ overlay: 'voice', voiceFocus: v.id })
+      out.push({
+        key: `v-${v.id}`,
+        group: 'Voice notes',
+        open,
+        showOnCanvas: () => (v.position ? focusCanvas(v.id) : open()),
+        render: () => (
+          <>
+            <MicIcon size={12} color="var(--accent)" />
+            <span style={{ font: '400 13px var(--font-serif)', color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {mark(snippet(v.text, q), q)}
+            </span>
+            <span style={{ marginLeft: 'auto', font: '400 10.5px var(--font-sans)', color: 'var(--ink-tertiary)', flex: 'none' }}>
+              {clock(v.seconds)}
+            </span>
+          </>
+        ),
+      })
+    }
+
     for (const s of app.sources) {
       if (!s.title.toLowerCase().includes(ql) && !s.authors.toLowerCase().includes(ql) && !s.citationKey.toLowerCase().includes(ql))
         continue
@@ -142,7 +166,7 @@ export function SearchPalette() {
       })
     }
     return out.slice(0, 12)
-  }, [query, app.blocks, app.highlights, app.sources, app.stitches])
+  }, [query, app.blocks, app.highlights, app.sources, app.stitches, app.voiceNotes])
 
   useEffect(() => setActive(0), [query])
   useEffect(() => inputRef.current?.focus(), [])

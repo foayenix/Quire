@@ -1,3 +1,4 @@
+import { SpokenOrigin } from '../voice/VoiceNotes'
 import { Plan, Passage } from './Plan'
 import { addSection } from '../model/work'
 import { AddReference, WritingField } from './DraftTools'
@@ -265,6 +266,7 @@ export function Desk() {
                         value={b.kicker}
                         onChange={(e) => editBlock(b.id, b.sentences.map((t) => t.text).join(''), e.target.value)}
                       />
+                      {b.voiceNoteId && <SpokenOrigin noteId={b.voiceNoteId} />}
                       {b.passageId && <Passage block={b} />}
                       <WritingField
                         aria-label="Manuscript text"

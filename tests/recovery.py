@@ -35,4 +35,16 @@ try:
  p.get_by_text('Original findings.',exact=True).wait_for()
  assert p.locator('.q-title-input').input_value()=='Protected changes'
  print('Storage failure surfaced and retry persisted')
+ # A window from an older release holds the library open at its own version
+ q=start()
+ q.goto(url)
+ q.evaluate("""async()=>{window.old=await new Promise(res=>{const r=indexedDB.open('quire',3);r.onupgradeneeded=()=>{for(const k of ['thesis','sources','highlights','blocks','stitches','regions','quoteCards','files','meta'])r.result.createObjectStore(k)};r.onsuccess=()=>res(r.result)})}""")
+ n=q.context.new_page()
+ n.set_default_timeout(4400)
+ n.goto(url+'?app')
+ n.get_by_text('older Tokasi or Quire window is still open',exact=False).wait_for()
+ q.close()
+ click(n,'Try again')
+ click(n,'Begin empty')
+ print('Older open window explained, then upgraded')
 finally:b.close()

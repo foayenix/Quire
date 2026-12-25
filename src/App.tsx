@@ -2,6 +2,7 @@ import { FocusScope } from './components/FocusScope'
 import { OnboardingWelcome } from './onboarding/Onboarding'
 import { PdfReader } from './reader/PdfReader'
 import { Desk } from './modals/Desk'
+import { RecordingBar, VoicePanel } from './voice/VoiceNotes'
 import { Vault } from './modals/Vault'
 import { flushSave } from './store/persist'
 import { getDB } from './db'
@@ -72,6 +73,7 @@ export default function App() {
     welcome: 'Welcome to Tokasi',
     vault: 'Backups and updates',
     desk: 'Writing desk',
+    voice: 'Voice notes',
     settings: 'Settings',
     search: 'Search',
     help: 'Help',
@@ -126,10 +128,12 @@ export default function App() {
           {app.ui.overlay === 'help' && <HelpModal />}
           {app.ui.overlay === 'vault' && <Vault />}
           {app.ui.overlay === 'desk' && <Desk />}
+          {app.ui.overlay === 'voice' && <VoicePanel />}
           <SaveError />
         </FocusScope>
       )}
       {!overlay && <SaveError />}
+      <RecordingBar />
       <Toast />
     </div>
   )
