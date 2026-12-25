@@ -41,6 +41,7 @@ const project = z.object({
       lastOpenedAt: n.optional(),
       lastPage: n.int().positive().optional(),
       unread: z.boolean().optional(),
+      foundFor: text.optional(),
       doi: text.optional(),
       csl: z.record(text, z.unknown()).optional(),
     }),

@@ -247,6 +247,19 @@ export function HelpModal() {
                 Face. After that everything happens on this device, even offline. Scanned pages without selectable
                 text cannot be searched, and it works best in English.
               </P>
+              <Sub>Finding papers you don’t have</Sub>
+              <P>
+                Choose <em>Find papers I don’t have</em> in Review, beside a sentence in the Manuscript or under a
+                voice note. Tokasi shows you the words it will send, and you can change them first. They go to
+                OpenAlex, a free public index of research, which keeps searches with your internet address for three
+                months. Only those words are sent, and only when you press the button.
+              </P>
+              <P>
+                The results are about your subject, and some may disagree with you. <em>Save to read</em> puts a
+                paper in your library as not read yet. It is not cited until you read it and link it yourself. Tokasi
+                does not download papers: get the PDF, then import it and it joins the paper you saved. No search
+                finds everything, so check the details of a reference before you cite it.
+              </P>
               <Sub>Tending them</Sub>
               <P>
                 Click any thread to inspect it: see the quoted passage, change its type, jump to the highlight in

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { StitchGlyph } from '../components/glyphs'
 import type { ThreadType } from '../model/types'
+import { FindPapers } from '../papers/FindPapers'
 import { closeReader, openReader } from '../reader/openReader'
 import { setUI, useApp, type LinkSuggestion, type UIState } from '../store'
 import { accept, decline, findLinks, linksOn, setLinksOn, suggestionsFor, uncited, type LinkQuery } from './links'
@@ -142,15 +143,17 @@ function Suggestion({ item, from, back }: { item: LinkSuggestion; from: From; ba
 export function MissingLinks() {
   const a = useApp()
   const queries = uncited()
-  if (!a.sources.length || !queries.length) return null
+  if (!queries.length) return null
+  const one = queries.length === 1
   return (
     <section className="missing-links">
       <h3>Links you may be missing</h3>
       <p>
-        {queries.length === 1 ? 'One sentence has' : queries.length + ' sentences have'} no citation. Look for
-        passages in your own papers that support or challenge {queries.length === 1 ? 'it' : 'them'}.
+        {one ? 'One sentence has' : queries.length + ' sentences have'} no citation. Look for{' '}
+        {a.sources.length ? 'passages in your own papers' : 'papers'} that support or challenge {one ? 'it' : 'them'}.
       </p>
-      <FindLinks queries={queries} from="review" label="Look through my papers" />
+      {a.sources.length > 0 && <FindLinks queries={queries} from="review" label="Look through my papers" />}
+      <FindPapers queries={queries} />
     </section>
   )
 }

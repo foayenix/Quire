@@ -1,5 +1,6 @@
 import { FindLinks } from '../links/FindLinks'
 import { searchable } from '../links/links'
+import { FindPapers } from '../papers/FindPapers'
 import { SpokenOrigin } from '../voice/VoiceNotes'
 import { Plan, Passage } from './Plan'
 import { addSection } from '../model/work'
@@ -302,6 +303,12 @@ export function Desk() {
                           back={here}
                         />
                       )}
+                      <FindPapers
+                        queries={b.sentences
+                          .filter((s) => searchable(s.text))
+                          .map((s) => ({ key: s.id, text: s.text.trim() }))}
+                        back={here}
+                      />
                     </div>
                   ))}
                   <button className="tk-btn" onClick={() => addSection()}>
@@ -350,6 +357,9 @@ export function Desk() {
                             {s.links.filter((st) => !st.reviewText).map(link)}
                             {a.sources.length > 0 && searchable(s.text) && (
                               <FindLinks queries={[{ key: s.id, text: s.text.trim() }]} from="desk" back={here} />
+                            )}
+                            {searchable(s.text) && (
+                              <FindPapers queries={[{ key: s.id, text: s.text.trim() }]} back={here} />
                             )}
                           </>
                         ) : (

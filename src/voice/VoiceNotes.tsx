@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { FindLinks } from '../links/FindLinks'
 import { searchable } from '../links/links'
+import { FindPapers } from '../papers/FindPapers'
 import { MicIcon } from '../components/glyphs'
 import { getDB } from '../db'
 import type { VoiceNote } from '../model/types'
@@ -264,6 +265,7 @@ function NoteCard({ note, focused }: { note: VoiceNote; focused: boolean }) {
       {!passage && a.sources.length > 0 && searchable(note.text) && (
         <FindLinks queries={[{ key: note.id, text: note.text.trim() }]} from="voice" label="Find passages about this" />
       )}
+      {searchable(note.text) && <FindPapers queries={[{ key: note.id, text: note.text.trim() }]} />}
       <footer>
         {note.fileId && !note.heard && !busy && speechSettings().on && (
           <button className="tk-btn" onClick={() => void transcribe(note.id)}>

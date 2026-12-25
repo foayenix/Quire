@@ -10,6 +10,7 @@ From the repository root use Python 3.11+ in a virtual environment. Install Play
 - Run `python tests/interface.py` after the production build to check the standalone demo, six responsive widths, keyboard and touch interaction, reading and citing on phones, persistence and dialog focus.
 - Run `python tests/continuity.py` for the PDF-to-manuscript journey, page and note recovery, search, and small-screen navigation.
 - Run `python tests/scans.py` for scanned pages (JPEG 2000, fax and JBIG2) and Chinese text, online and offline. It reads tests/fixtures/scans.pdf.
+- Run `python tests/papers.py` for the search for missing papers. OpenAlex's answers are fixed in the test. Set PAPERS_LIVE=yes to also ask the real service once.
 - Run `python tests/links.py` for link suggestions. Without LINK_MODEL it checks consent and an unreachable model. Set LINK_MODEL to `yes` to run the real matching model from Hugging Face, or to a folder holding its files, to check finding, reading, accepting, declining and offline use.
 - Run `python tests/voice.py` for recording, uploads, linking, drafting, backups in both formats, deletion and refused microphones. It uses a synthetic tone and blocks the model download. To also run real speech recognition online and then offline, set SPEECH_WAV to a spoken WAV and SPEECH_EXPECT to a word in it.
 - Run `python tests/writing.py` for paragraph breaks, keyboard-accessible section ordering and review dismissals across restarts.

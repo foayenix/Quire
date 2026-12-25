@@ -1,3 +1,4 @@
+import type { FoundPaper } from '../papers/openalex'
 import { useSyncExternalStore } from 'react'
 import type {
   Block,
@@ -67,8 +68,16 @@ export interface LinksState {
   unread?: string[]
 }
 
+export interface PapersState {
+  busy?: { key: string; label: string }
+  problem?: { key: string; message: string; wantsKey: boolean }
+  /** What was found for each sentence, with the sentence as it was and the words that were sent */
+  found: Record<string, { text: string; words: string; items: FoundPaper[]; owned: string[] }>
+}
+
 export interface UIState {
   links: LinksState
+  papers: PapersState
   /** The suggestion being read in its paper, and where to go back to */
   judging?: { item: LinkSuggestion; from: 'review' | 'desk' | 'voice' }
   recording: { phase: 'asking' | 'recording' | 'saving'; startedAt: number; target: VoiceTarget } | null
@@ -163,6 +172,7 @@ export const initialState: AppState = {
     recording: null,
     voiceJobs: {},
     links: { found: {} },
+    papers: { found: {} },
     view: 'canvas',
     readerSourceId: null,
     savedViewport: null,

@@ -52,6 +52,8 @@ export interface Source {
   lastOpenedAt?: number
   lastPage?: number
   unread?: boolean
+  /** The writer's sentence this was found for, when it came from a search for missing papers */
+  foundFor?: string
 }
 
 export interface Highlight {

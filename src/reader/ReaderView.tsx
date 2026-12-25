@@ -5,6 +5,7 @@ import { ChevronLeftIcon, StitchGlyph } from '../components/glyphs'
 import { ThemeToggle } from '../components/ThemeToggle'
 import {addSection,freeSpot} from '../model/work'
 import { Judge } from '../links/FindLinks'
+import { AwaitingPdf } from '../papers/FindPapers'
 import { PassageVoice } from '../voice/VoiceNotes'
 import { closeReader } from './openReader'
 import { sampleReaderContent, type ReaderContent } from './sampleText'
@@ -44,12 +45,14 @@ export function ReaderView() {
     return () => window.removeEventListener('keydown', onKey)
   }, [popover])
 
-  // mark source as read
+  // Opening a paper is reading it, unless there is nothing here to read yet.
   useEffect(() => {
     if (!source) return
     setState({
       sources: getState().sources.map((s) =>
-        s.id === source.id ? { ...s, unread: false, lastOpenedAt: Date.now() } : s,
+        s.id === source.id
+          ? { ...s, unread: s.unread && !s.fileId && !sampleReaderContent[s.id], lastOpenedAt: Date.now() }
+          : s,
       ),
     })
   }, [source?.id])
@@ -369,7 +372,9 @@ export function ReaderView() {
               ))
             ) : (
               <div style={{ font: '400 15px/1.85 var(--font-serif)', color: 'var(--ink-secondary)' }}>
-                No PDF attached. You can still cite this reference from your manuscript.
+                {source.foundFor && source.unread
+                  ? 'No PDF attached. Read the paper before you rely on it. An abstract can leave out what matters.'
+                  : 'No PDF attached. You can still cite this reference from your manuscript.'}
                 <p>{source.authors} · {source.year}</p><label className="tk-btn">Attach PDF<input hidden type="file" accept=".pdf" onChange={async e=>{
                  const f=e.target.files?.[0];if(!f)return
                  const thesisId=app.thesis.id
@@ -377,9 +382,10 @@ export function ReaderView() {
                   const draft=await (await import('../pdf/parsePdf')).parsePdf(f)
                   const id=newId('file')
                   await (await (await import('../db')).getDB()).put('files',f,id)
-                  if(getState().thesis.id===thesisId)setState(s=>({sources:s.sources.map(x=>x.id===source.id?{...x,fileId:id,fileName:f.name,pageCount:draft.pageCount}:x)}))
+                  if(getState().thesis.id===thesisId)setState(s=>({sources:s.sources.map(x=>x.id===source.id?{...x,fileId:id,fileName:f.name,pageCount:draft.pageCount,unread:false}:x)}))
                  }catch{setUI({toast:'Could not attach PDF. Check the file and storage space.'})}
                 }}/></label>
+                <AwaitingPdf source={source} />
               </div>
             )}
 

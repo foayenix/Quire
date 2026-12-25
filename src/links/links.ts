@@ -190,7 +190,7 @@ export async function findLinks(queries: LinkQuery[]) {
     if (!wanted()) return
     progress('Comparing with your words')
     const asked = library.length ? await measureAll(queries.map((q) => q.text), progress) : new Float32Array()
-    const declined = new Set(await (await index()).getAllKeys('declined'))
+    const declined = await declinedIds()
     const found: Record<string, { text: string; items: LinkSuggestion[] }> = {}
     for (const [i, { key, text }] of queries.entries()) {
       const items = library.length
@@ -277,8 +277,10 @@ function drop(item: LinkSuggestion) {
 }
 export async function decline(item: LinkSuggestion) {
   drop(item)
-  await (await index()).put('declined', Date.now(), item.id)
+  await rememberDeclined(item.id)
 }
+export const rememberDeclined = async (id: string) => (await index()).put('declined', Date.now(), id)
+export const declinedIds = async () => new Set(await (await index()).getAllKeys('declined'))
 
 /** The writer has read the passage and decided. Keep it as a highlight and tie it to their words. */
 export function accept(

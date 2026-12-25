@@ -1,3 +1,4 @@
+import { squash } from '../links/passages'
 import { useEffect, useRef, useState } from 'react'
 import { useApp, setUI, setState, getState, newId, type ImportDraft } from '../store'
 import { FoldedPageGlyph } from '../components/glyphs'
@@ -99,6 +100,16 @@ export function ImportModal() {
   const addToCanvas = () => {
     if (!draft || draft.reading) return
     const s = getState()
+    // The PDF of a paper saved earlier from a search or a reference list belongs to that paper.
+    const saved = s.sources.find((x) => !x.fileId && (x.doi || x.csl) && squash(x.title) === squash(draft.title))
+    if (saved) {
+      const file = { fileName: draft.fileName, fileId: pendingFileId ?? undefined, pageCount: draft.pageCount }
+      setState({ sources: s.sources.map((x) => (x.id === saved.id ? { ...x, ...file } : x)) })
+      pendingFileId = null
+      close()
+      setUI({ toast: 'Added to “' + saved.title + '”, which was already in your library.' })
+      return
+    }
     const v=s.thesis.viewport
     const pos = draft.dropPosition ?? freeSpot(s,{ x: (Math.max(120,innerWidth*0.25)-v.x)/v.zoom-100, y: (innerHeight*0.34-v.y)/v.zoom },200,130)
     const sourceId=newId('src')

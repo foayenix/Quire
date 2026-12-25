@@ -19,6 +19,10 @@ Speech models are pinned to exact Hugging Face revisions in src/voice/speech.ts.
 
 vite.config.ts copies PDF.js's image decoders, character tables and fonts into a folder named after its version. Without them, scanned pages are blank. Open PDFs only through src/pdf/openPdf.ts, which points to them. The decoders are saved for offline use at install and the rest when first needed. Run tests/scans.py after updating PDF.js.
 
+## Search for missing papers
+
+src/papers/openalex.ts sends the writer's chosen words straight from their device to api.openalex.org, with no Tokasi server between. It works without a key within a daily allowance for each network. Before a release, run tests/papers.py with PAPERS_LIVE=yes, and check that OpenAlex's price, limits and three-month log period still match what the search panel, Help and README say. The desktop content security policy must allow the same address.
+
 ## Link suggestions
 
 The text and measurements read from PDFs live in a separate browser database, tokasi-links. It can be rebuilt at any time, so it is not backed up and its version is independent of the library. Raise VERSION in src/links/links.ts after changing the model in src/links/model.ts or how src/links/passages.ts splits papers, then run tests/links.py with LINK_MODEL.

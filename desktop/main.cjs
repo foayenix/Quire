@@ -61,7 +61,7 @@ else {
           headers: {
             'Content-Type': types[path.extname(name)],
             'Content-Security-Policy':
-              "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' http://localhost:11434 https://huggingface.co https://*.huggingface.co https://*.hf.co; media-src blob:; worker-src 'self' blob:; img-src 'self' data: blob:; base-uri 'none'; frame-src 'none'; object-src 'none'",
+              "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' http://localhost:11434 https://api.openalex.org https://huggingface.co https://*.huggingface.co https://*.hf.co; media-src blob:; worker-src 'self' blob:; img-src 'self' data: blob:; base-uri 'none'; frame-src 'none'; object-src 'none'",
           },
         })
       } catch {
@@ -114,7 +114,11 @@ else {
           webSecurity: true,
         },
       })
-      win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+      // Links to a paper open in the person's own browser. Nothing from the web opens inside the app.
+      win.webContents.setWindowOpenHandler(({ url }) => {
+        if (URL.canParse(url) && new URL(url).protocol === 'https:') void shell.openExternal(url)
+        return { action: 'deny' }
+      })
       win.webContents.on('will-navigate', (e, url) => {
         if (!url.startsWith(base + '/')) {
           e.preventDefault()
