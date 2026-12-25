@@ -20,7 +20,8 @@ function guessCitationKey(authors: string, year: string): string {
 export async function parsePdf(file: File): Promise<Omit<ImportDraft, 'dropPosition'>> {
   const started = performance.now()
   const buf = await file.arrayBuffer()
-  const doc = await pdfjs.getDocument({ data: buf }).promise
+  const task = pdfjs.getDocument({ data: buf })
+  const doc = await task.promise
 
   let title = ''
   let authors = ''
@@ -84,6 +85,6 @@ export async function parsePdf(file: File): Promise<Omit<ImportDraft, 'dropPosit
       ? 'Please verify the year against the published edition.'
       : null,
   }
-  await doc.destroy()
+  await task.destroy()
   return draft
 }
