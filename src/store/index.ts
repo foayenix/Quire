@@ -47,7 +47,30 @@ export interface VoiceJob {
   error?: string
 }
 
+/** A passage in the writer's own library that may bear on a sentence or voice note. */
+export interface LinkSuggestion {
+  id: string
+  /** The sentence or voice note it was found for */
+  key: string
+  sourceId: string
+  page: number
+  text: string
+  /** Set when the passage is already one of the writer's highlights */
+  highlightId?: string
+}
+export interface LinksState {
+  busy?: { keys: string[]; label: string; percent?: number }
+  error?: string
+  /** What was found, with the words it was found for */
+  found: Record<string, { text: string; items: LinkSuggestion[] }>
+  /** Sources with no readable text to search */
+  unread?: string[]
+}
+
 export interface UIState {
+  links: LinksState
+  /** The suggestion being read in its paper, and where to go back to */
+  judging?: { item: LinkSuggestion; from: 'review' | 'desk' | 'voice' }
   recording: { phase: 'asking' | 'recording' | 'saving'; startedAt: number; target: VoiceTarget } | null
   voiceJobs: Record<string, VoiceJob>
   /** note to show when Voice notes opens */
@@ -139,6 +162,7 @@ export const initialState: AppState = {
   ui: {
     recording: null,
     voiceJobs: {},
+    links: { found: {} },
     view: 'canvas',
     readerSourceId: null,
     savedViewport: null,

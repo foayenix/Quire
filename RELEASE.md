@@ -15,6 +15,12 @@ Voice notes raised the database to version 4 and the backup format to version 2.
 
 Speech models are pinned to exact Hugging Face revisions in src/voice/speech.ts. When changing one, update its size too, then run tests/voice.py with SPEECH_WAV.
 
+## Link suggestions
+
+The text and measurements read from PDFs live in a separate browser database, tokasi-links. It can be rebuilt at any time, so it is not backed up and its version is independent of the library. Raise VERSION in src/links/links.ts after changing the model in src/links/model.ts or how src/links/passages.ts splits papers, then run tests/links.py with LINK_MODEL.
+
+The app shows no guess about whether a passage supports or contradicts a sentence. On 188 SciFact claims this model put the right passage in its first five 93% of the time. Small on-device models that label contradiction were right for fewer than half of the passages they flagged.
+
 ## Commercial release gates
 
 The installable web beta is free. Desktop and Cloud prices are indicative. Before accepting payments, complete signed installer distribution, verify paid entitlement and cancellation, configure private storage and retention, and test cross-account access denial and full restoration with synthetic data. Verify store licences, support arrangements and privacy terms before commercial launch.

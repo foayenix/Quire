@@ -1,0 +1,133 @@
+.find-links .notice {
+  margin: 12px 0;
+}
+.find-links .notice strong {
+  font: 500 19px/1.3 var(--font-serif);
+  color: var(--ink);
+}
+.find-links p,
+.missing-links p {
+  margin: 8px 0 12px;
+  font: 400 14px/1.55 var(--font-sans);
+  color: var(--ink-secondary);
+}
+.find-links .links-status {
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+.find-links .look:disabled {
+  opacity: 0.5;
+}
+.suggested {
+  margin: 10px 0 22px;
+}
+.find-links .your-words {
+  margin: 0 0 10px;
+  font: 500 16px/1.45 var(--font-serif);
+  color: var(--ink);
+}
+.suggestion {
+  padding: 2px 0 6px 14px;
+  margin-bottom: 16px;
+  /* The same loose stitch that hangs on the canvas until a link is made */
+  border-left: 2px dotted var(--accent);
+}
+.suggestion small {
+  font: 500 12px/1.4 var(--font-sans);
+  letter-spacing: 0;
+  color: var(--ink-secondary);
+}
+.suggestion blockquote {
+  margin: 4px 0 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 400 16px/1.5 var(--font-serif);
+  color: var(--ink);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 7;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.suggestion footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+.unread {
+  font: 400 13px/1.5 var(--font-sans);
+  color: var(--ink-secondary);
+}
+.missing-links {
+  padding: 2px 2px 18px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+.missing-links h3 {
+  margin: 0;
+  font: 500 19px/1.3 var(--font-serif);
+  color: var(--ink);
+}
+.judge {
+  position: fixed;
+  z-index: 60;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(720px, calc(100vw - 24px));
+  padding: 14px 18px 16px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-popover);
+}
+.judge p {
+  margin: 0 0 12px;
+  max-height: 4.4em;
+  overflow: auto;
+  font: 400 17px/1.45 var(--font-serif);
+  color: var(--ink);
+}
+.judge p small {
+  display: block;
+  margin-bottom: 2px;
+  font: 500 11px/1.3 var(--font-mono);
+  letter-spacing: 0.08em;
+  color: var(--accent);
+}
+.judge > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.judge .tk-link {
+  margin-left: 6px;
+}
+.pdf-reader[data-judging] main,
+.pdf-reader[data-judging] aside,
+.source-reader[data-judging] .source-page {
+  padding-bottom: 200px;
+}
+.pdf-reader .suggested-mark {
+  position: absolute;
+  pointer-events: none;
+  border-bottom: 2px dotted var(--accent);
+  background: rgba(var(--accent-rgb), 0.08);
+  mix-blend-mode: multiply;
+}
+@media (max-width: 720px) {
+  .suggestion footer .tk-link,
+  .find-links .look {
+    min-height: 44px;
+  }
+  .judge {
+    padding: 12px 14px;
+  }
+  .judge > div .tk-btn {
+    flex: 1 1 auto;
+  }
+}

@@ -155,6 +155,8 @@ function freshUI(thesis: Thesis) {
     focusObjectId: null,
     readerHighlightId: null,
     voiceFocus: undefined,
+    links: { found: {} },
+    judging: undefined,
     findings: [],
     reviewBusy: false,
     importDraft: null,

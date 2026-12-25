@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 import { useApp, setUI } from '../store'
 import type { ReviewFinding } from '../model/types'
 import { ReviewIcon } from '../components/glyphs'
+import { MissingLinks } from '../links/FindLinks'
 import { dismissFinding } from './runReview'
 
 const NUMBER_WORDS = [
@@ -92,6 +93,7 @@ export function ReviewPanel() {
           gap: 8,
         }}
       >
+        <MissingLinks />
         {app.ui.reviewBusy && (
           <div
             style={{ font: '400 12px/1.6 var(--font-sans)', color: 'var(--ink-secondary)', padding: '8px 2px' }}

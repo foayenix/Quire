@@ -1,3 +1,5 @@
+import { FindLinks } from '../links/FindLinks'
+import { searchable } from '../links/links'
 import { SpokenOrigin } from '../voice/VoiceNotes'
 import { Plan, Passage } from './Plan'
 import { addSection } from '../model/work'
@@ -48,6 +50,7 @@ export function Desk() {
     search(sentence.trim())
     if (scroll.current) scroll.current.scrollTop = 0
   }
+  const here = () => ({ tab, filter, scroll: scroll.current?.scrollTop || 0 })
   const ordered = spineBlocks(a).filter((b) => !b.reserved)
   const all = ordered.concat(a.blocks.filter((b) => !b.reserved && b.spineIndex === null))
   const linked = a.stitches.filter((st) => st.reviewText)
@@ -80,7 +83,7 @@ export function Desk() {
         <button
           className="tk-link"
           onClick={() => {
-            setUI({ overlay: null, returnToDesk: { tab, filter, scroll: scroll.current?.scrollTop || 0 } })
+            setUI({ overlay: null, returnToDesk: here() })
             openReader(st.sourceId, st.highlightId)
           }}
         >
@@ -290,6 +293,15 @@ export function Desk() {
                             </button>
                           ))}
                       </div>
+                      {a.sources.length > 0 && b.sentences.some((s) => searchable(s.text)) && (
+                        <FindLinks
+                          queries={b.sentences
+                            .filter((s) => searchable(s.text))
+                            .map((s) => ({ key: s.id, text: s.text.trim() }))}
+                          from="desk"
+                          back={here}
+                        />
+                      )}
                     </div>
                   ))}
                   <button className="tk-btn" onClick={() => addSection()}>
@@ -336,6 +348,9 @@ export function Desk() {
                               </>
                             )}
                             {s.links.filter((st) => !st.reviewText).map(link)}
+                            {a.sources.length > 0 && searchable(s.text) && (
+                              <FindLinks queries={[{ key: s.id, text: s.text.trim() }]} from="desk" back={here} />
+                            )}
                           </>
                         ) : (
                           <details>

@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useNodes, useViewport, ViewportPortal, type Node } from '@xyflow/react'
-import { useApp, setUI, getState } from '../store'
+import { useApp, setUI, getState, type LinkSuggestion } from '../store'
 import type { Stitch, ThreadType, XY } from '../model/types'
 import { rectEdgePoint, sentenceAnchorOffset, threadPath, type ThreadPath } from './threadGeometry'
 import { StitchPopover } from './StitchPopover'
 import { MAP_ZOOM } from './mapMode'
+import { judge } from '../links/FindLinks'
+import { suggestionsFor, uncited } from '../links/links'
 
 /** Re-measure once after mount and when fonts finish loading (layout shifts). */
 function useMeasureTick() {
@@ -45,21 +47,37 @@ export function ThreadLayer() {
   const nodeById = new Map(nodes.map((n) => [n.id, n]))
   const selectedId = app.ui.selection?.kind === 'stitch' ? app.ui.selection.id : null
 
+  const pathBetween = (sourceId: string, blockId: string, sentenceId: string) => {
+    const srcNode = nodeById.get(sourceId)
+    const blkNode = nodeById.get(blockId)
+    if (!srcNode || !blkNode) return
+    const offset = sentenceAnchorOffset(sentenceId, zoom)
+    if (!offset) return
+    const anchor: XY = {
+      x: blkNode.position.x + (srcNode.position.x < blkNode.position.x ? -3 : nodeRect(blkNode).w + 3),
+      y: blkNode.position.y + offset.y,
+    }
+    return threadPath(rectEdgePoint(nodeRect(srcNode), anchor), anchor)
+  }
+
   const resolved: ResolvedThread[] = []
   for (const stitch of app.stitches) {
     if(app.ui.focusMode && ![stitch.sourceId,stitch.blockId,stitch.id].includes(app.ui.selection?.id||''))continue
-    const srcNode = nodeById.get(stitch.sourceId)
-    const blkNode = nodeById.get(stitch.blockId)
-    if (!srcNode || !blkNode) continue
-    const offset = sentenceAnchorOffset(stitch.sentenceId, zoom)
-    if (!offset) continue
-    const anchor: XY = {
-      x: blkNode.position.x + (srcNode.position.x<blkNode.position.x ? -3 : nodeRect(blkNode).w+3),
-      y: blkNode.position.y + offset.y,
-    }
-    const origin = rectEdgePoint(nodeRect(srcNode), anchor)
-    resolved.push({ stitch, path: threadPath(origin, anchor) })
+    const path = pathBetween(stitch.sourceId, stitch.blockId, stitch.sentenceId)
+    if (path) resolved.push({ stitch, path })
   }
+
+  // Suggested links hang as loose dotted stitches while Review is open, one for each paper and sentence.
+  const loose: Array<{ item: LinkSuggestion; path: ThreadPath }> = []
+  if (app.ui.panel === 'review' && Object.keys(app.ui.links.found).length)
+    for (const query of uncited()) {
+      const block = app.blocks.find((b) => b.sentences.some((s) => s.id === query.key))
+      for (const item of suggestionsFor(query) ?? []) {
+        if (loose.some((l) => l.item.key === item.key && l.item.sourceId === item.sourceId)) continue
+        const path = pathBetween(item.sourceId, block!.id, item.key)
+        if (path) loose.push({ item, path })
+      }
+    }
 
   const selected = resolved.find((r) => r.stitch.id === selectedId) ?? null
 
@@ -79,6 +97,32 @@ export function ThreadLayer() {
             mapZoom={zoom < MAP_ZOOM ? zoom : undefined}
             onClick={() => setUI({ selection: { kind: 'stitch', id: stitch.id } })}
           />
+        ))}
+        {loose.map(({ item, path }) => (
+          <g key={item.id}>
+            <path
+              d={path.d}
+              fill="none"
+              stroke="var(--accent)"
+              strokeWidth={2.2 / Math.min(1, zoom)}
+              strokeLinecap="round"
+              strokeDasharray={`0.1 ${7 / Math.min(1, zoom)}`}
+            />
+            <path
+              d={path.d}
+              data-suggested={item.key}
+              fill="none"
+              stroke="transparent"
+              strokeWidth={14}
+              style={{ pointerEvents: 'stroke', cursor: 'pointer' }}
+              onClick={(e) => {
+                e.stopPropagation()
+                judge(item, 'review')
+              }}
+            >
+              <title>Read the suggested passage</title>
+            </path>
+          </g>
         ))}
         {/* contradicts hotspots ringed while Review is open */}
         {app.ui.panel === 'review' &&

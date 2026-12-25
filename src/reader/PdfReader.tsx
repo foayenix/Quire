@@ -7,12 +7,18 @@ import { closeReader } from './openReader'
 import type { Source, Highlight } from '../model/types'
 import { PassageVoice } from '../voice/VoiceNotes'
 import '../pdf/parsePdf'
+import { Judge } from '../links/FindLinks'
+import { locate } from '../links/locate'
 
 export function PdfReader({ source }: { source: Source }) {
   const a = useApp(),
     selected = a.ui.readerHighlightId
   const notes = a.highlights.filter((h) => h.sourceId === source.id)
-  const [page, go] = useState(notes.find((h) => h.id === selected)?.page || source.lastPage || 1)
+  const [page, go] = useState(
+    a.ui.judging?.item.page || notes.find((h) => h.id === selected)?.page || source.lastPage || 1,
+  )
+  const judging = a.ui.judging?.item
+  const [found, mark] = useState<number[][]>()
   const [pdf, load] = useState<PDFDocumentProxy>(),
     [error, fail] = useState('')
   const [selection, pick] = useState<Pick<Highlight, 'text' | 'rects'>>(),
@@ -105,8 +111,11 @@ export function PdfReader({ source }: { source: Source }) {
       await Promise.all([paint.promise, text.render()])
       if (!stopped) {
         scanned(!layer.textContent?.trim())
-        const h = getState().highlights.find((x) => x.id === getState().ui.readerHighlightId && x.page === page)
-        const rect = h?.rects?.[0]
+        const { judging, readerHighlightId } = getState().ui
+        const h = getState().highlights.find((x) => x.id === readerHighlightId && x.page === page)
+        const suggested = judging?.item.page === page ? locate(layer, judging.item.text) : undefined
+        if (suggested) mark(suggested)
+        const rect = h?.rects?.[0] ?? suggested?.[0]
         if (rect && container.current) {
           container.current.scrollTop = Math.max(0, rect[1] * viewport.height - container.current.clientHeight / 3)
           container.current.scrollLeft = Math.max(0, rect[0] * viewport.width - 38)
@@ -160,7 +169,7 @@ export function PdfReader({ source }: { source: Source }) {
     window.getSelection()?.removeAllRanges()
   }
   return (
-    <section className="pdf-reader">
+    <section className="pdf-reader" data-judging={judging ? '' : undefined}>
       <header>
         <button className="tk-btn" onClick={closeReader}>
           {a.ui.returnToDesk
@@ -226,6 +235,14 @@ export function PdfReader({ source }: { source: Source }) {
                 />
               )),
             )}
+          {judging?.page === page &&
+            found?.map(([x, y, w, h], i) => (
+              <i
+                key={i}
+                className="suggested-mark"
+                style={{ left: x * 100 + '%', top: y * 100 + '%', width: w * 100 + '%', height: h * 100 + '%' }}
+              />
+            ))}
         </div>
       </main>
       <aside>
@@ -301,6 +318,13 @@ export function PdfReader({ source }: { source: Source }) {
             </article>
           ))}
       </aside>
+      <Judge
+        passage={
+          selection
+            ? { ...selection, page }
+            : judging && { text: judging.text, page: judging.page, rects: found?.length ? found : undefined }
+        }
+      />
     </section>
   )
 }

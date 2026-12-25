@@ -4,6 +4,7 @@ import type { Highlight, Stitch } from '../model/types'
 import { ChevronLeftIcon, StitchGlyph } from '../components/glyphs'
 import { ThemeToggle } from '../components/ThemeToggle'
 import {addSection,freeSpot} from '../model/work'
+import { Judge } from '../links/FindLinks'
 import { PassageVoice } from '../voice/VoiceNotes'
 import { closeReader } from './openReader'
 import { sampleReaderContent, type ReaderContent } from './sampleText'
@@ -55,6 +56,9 @@ export function ReaderView() {
 
   useEffect(()=>{
     if(app.ui.readerHighlightId)document.querySelector('.source-reader [data-current-passage]')?.scrollIntoView({block:'nearest'})
+    // Judging a suggestion means reading it in place, so bring the text itself into view.
+    if (app.ui.judging && app.ui.readerHighlightId)
+      document.querySelector(`[data-highlight-id="${CSS.escape(app.ui.readerHighlightId)}"]`)?.scrollIntoView({ block: 'center' })
   },[app.ui.readerHighlightId])
   if (!source) return null
 
@@ -123,6 +127,7 @@ export function ReaderView() {
   return (
     <div
       className="source-reader" data-theme={app.ui.dark ? 'dark' : undefined}
+      data-judging={app.ui.judging ? '' : undefined}
       style={{
         position: 'relative',
         height: '100%',
@@ -192,6 +197,8 @@ export function ReaderView() {
           </button>
         </div>
       </div>
+
+      <Judge />
 
       {/* body */}
       <div style={{ position: 'absolute', top: 52, left: 0, right: 0, bottom: 0, display: 'flex' }}>

@@ -233,6 +233,20 @@ export function HelpModal() {
                 While writing in a block, type <Kbd>@</Kbd> to summon your library at the caret. Choose a work and
                 the stitch is made to the sentence you're in — same thread, no dragging.
               </P>
+              <Sub>Finding links you missed</Sub>
+              <P>
+                Open <em>Review</em> and choose <em>Look through my papers</em>, or choose <em>Find passages</em>{' '}
+                beside a sentence in the Manuscript or under a voice note. Tokasi shows passages from your own PDFs
+                that are about the same thing, hanging by a dotted thread. Read one in its paper, then say whether it
+                supports your sentence, contradicts it or is background. Only then does the thread become real.
+                Select fewer words first to link just those.
+              </P>
+              <P>
+                Expect some misses: a suggestion is about your subject, not proof of your point, and papers that
+                disagree with you turn up too. The matching model is a one-time download of about 40 MB from Hugging
+                Face. After that everything happens on this device, even offline. Scanned pages without selectable
+                text cannot be searched, and it works best in English.
+              </P>
               <Sub>Tending them</Sub>
               <P>
                 Click any thread to inspect it: see the quoted passage, change its type, jump to the highlight in
