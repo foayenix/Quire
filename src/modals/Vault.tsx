@@ -35,6 +35,15 @@ export function Vault() {
       .then((db) => db.get('meta', 'downloaded'))
       .then((d) => stamp(Number(d) || 0))
   }, [])
+  // On a slow connection or computer an update can arrive well after the check has finished.
+  useEffect(() => {
+    const ready = () => {
+      offer(true)
+      say('Update ready. Back up first.')
+    }
+    window.addEventListener('tokasi-update', ready)
+    return () => window.removeEventListener('tokasi-update', ready)
+  }, [])
   async function run(fn: () => Promise<void>) {
     lock(true)
     say('')

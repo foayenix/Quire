@@ -46,8 +46,20 @@ try:
   for js in Path('assets').glob('*.js'):
    js.write_text(js.read_text().replace('0.2.0-','0.2.1-'))
   before=p.evaluate(dump)
+  # One file drops out: nothing is half installed, the writer is told, and trying again works
+  import browser
+  serve=browser.Handler.do_GET;dropped=[]
+  def flaky(self):
+   if self.path.startswith('/assets/') and not dropped:
+    dropped.append(self.path);self.send_error(503);return
+   serve(self)
+  browser.Handler.do_GET=flaky
   click(p,'Check for updates')
-  click(p,'Save & restart')
+  p.get_by_text('Could not download the complete update.',exact=False).wait_for(timeout=20000)
+  assert dropped and p.evaluate(dump)==before and not p.get_by_text('Save & restart',exact=True).count()
+  print('Failed download reported, library untouched')
+  click(p,'Check for updates')
+  p.get_by_text('Save & restart',exact=True).click(timeout=20000)
   p.wait_for_event('load')
   p.locator('.q-sentence+sup').first.wait_for()
   after=p.evaluate(dump)
@@ -58,5 +70,6 @@ try:
   print('second version loaded successfully')
   os.chdir(root)
 except:
+ print('BACKUPS SAYS',[x for x in ui(p).splitlines() if 'update' in x.lower()],p.evaluate('navigator.serviceWorker.getRegistration().then(r=>[r?.installing?.state,r?.waiting?.state,r?.active?.state])'))
  traceback.print_exc(limit=3);print(ui(p)[-560:]);sys.exit(1)
 finally:b.close()

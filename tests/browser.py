@@ -6,6 +6,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 work=tempfile.TemporaryDirectory()
 legacy=Path(os.environ.get('LEGACY_DIST','../old/dist')).resolve()
 os.chdir('dist')
+# The default queue of five drops connections while an update fetches every file at once
+http.server.ThreadingHTTPServer.request_queue_size=128
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),Handler)
 threading.Thread(target=srv.serve_forever,daemon=True).start()
 url=f'http://127.0.0.1:{srv.server_port}/'
