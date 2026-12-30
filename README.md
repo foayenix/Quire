@@ -21,6 +21,9 @@ Use Node 22 or 24. Run `npm ci`, then `npm run dev`. The root shows the website.
 
 Choose **Unpick a paper** on the welcome screen or **Unpick** in the workspace. The direct link is `/?app&unpick`. Select a searchable PDF from your device or a paper already attached to this project. Check the preview and choose **Rebuild as new project**. The current project stays intact. Tokasi stores the PDF and creates editable blocks, source cards and citation threads locally.
 
+- **Board** opens first. It starts with a small group of linked passages and source papers. Select a card to highlight its threads and read the full text or reference below. Highlighting shows where a source was cited. Verify support in Evidence check.
+- **Cards** shows up to four sources and three passages at a time. The arrows move through linked passages in reading order. Use **Focus on this passage** or **Next sources** for a large citation group. Drag within either column, use its grip on touchscreens, or focus a card and press ↑ or ↓. Tokasi keeps the last rearranged group in the local project and its backup. Your manuscript order stays intact.
+- **Whole paper** shows every linked citation across PDF pages. Select a page to see its passages, then select a passage or author to return to Cards. **Trace** also includes unmatched and uncited text.
 - **Trace** a sentence or a specific citation. Open the original PDF at its page, inspect the printed wording, correct the source or change the link. Use **To review** for unmatched groups and edited claims.
 - **Sources** shows every linked sentence for one reference. Select a passage to return to its context. **Argument map** follows the sections in reading order and shows shared sources. Section roles and highlighted clauses are suggestions based on headings and title words.
 - In **Evidence check**, attach the cited paper and confirm its identity. Compare suggested passages, search the PDF or choose an existing highlight. Only your decision records support, contradiction or insufficient evidence. Changes to the claim or source can invalidate that decision.
@@ -29,6 +32,10 @@ Choose **Unpick a paper** on the welcome screen or **Unpick** in the workspace. 
 Unpick runs on-device with PDF.js and a local parser. It does not fetch missing papers. Scans need OCR first. Numeric markers and common author–year styles are supported. Tables, footnotes, superscripts, line breaks and ambiguous names can cause missing or incorrect matches. Verify titles, author boundaries, reference metadata and page order. The reconstruction cannot recover drafting history or exact visual layout. See [six published-paper checks](tests/unpick-papers.md).
 
 Full backups containing Unpick projects use archive v2 and need an Unpick-capable version to restore. This build also opens v1 backups. Projects remain local to the browser profile and site where they were created.
+
+### Try a board without importing a PDF
+
+Open `/?unpick-demo` for a standalone, read-only example. It uses three passages from [Ezuruike and Prieto (2014)](https://doi.org/10.1016/j.jep.2014.05.055), reproduced under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Card captions summarise the text. The complete sentences and bibliography entries are available on selection. Headings and line breaks were normalised and a margin query removed. The example covers 15 links in the excerpt, with eight visible on the opening board. It does not open your library or save rearrangements.
 
 ## Keep a separate copy
 

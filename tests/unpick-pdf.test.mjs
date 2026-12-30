@@ -5,6 +5,8 @@ import { join } from 'node:path'
 import { readPages } from '../src/unpick/pdf.ts'
 import { parsePaper } from '../src/unpick/parse.ts'
 import { rebuild } from '../src/unpick/rebuild.ts'
+import { indexPaper } from '../src/unpick/explore.ts'
+import { boardGraph, cluster } from '../src/unpick/boardGraph.ts'
 
 // Tiny text-layer PDF, built in memory to exercise the actual PDF.js pipeline.
 // content is an array of pages, each containing [x, baseline, ASCII text] rows.
@@ -94,6 +96,20 @@ for (const [name, pageCount, expected, page, marker, targets] of fixtures) {
     const project = rebuild(parsed, prefix => prefix + ++seq, 0)
     const sources = new Map(project.sources.map(s => [s.id, s]))
     const blocks = new Map(project.blocks.map(b => [b.id, b]))
+    const graph = boardGraph(indexPaper(project.blocks,project.stitches,project.sources))
+    assert.equal(graph.total,project.stitches.length)
+    const first=cluster(graph)
+    assert(first && first.edges.length)
+    for(const {sourceId, sentenceId} of project.stitches) {
+      const board=cluster(graph,{sentenceId,sourceId})
+      assert(board.edges.some(edge=>edge.to===sentenceId && edge.from===sourceId))
+    }
+    if(name==='ezuruike'){
+      assert.equal(graph.total,658)
+      assert.equal(first.edges.length,8)
+      assert.match(sources.get(first.mostUsed).authors,/Gbolade/)
+      assert.deepEqual(first.rows.map(id=>graph.entries.get(id).row.block.page),[2,3,4])
+    }
     for (const link of project.stitches) {
       assert.ok(sources.has(link.sourceId))
       assert.ok(blocks.get(link.blockId).sentences.some(s => s.id === link.sentenceId))

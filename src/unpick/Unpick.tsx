@@ -257,10 +257,8 @@ function ImportPaper({
                   </select>
                 </label>
               )}
-              <p>
-                Follow sentences back to their sources, explore the argument or rebuild an editable copy.
-                Processing happens on this device. Scans need OCR first.
-              </p>
+              <p>See the paper as a board of passages and linked sources. Processing happens on this device. Scans need OCR first.</p>
+              <a className="tk-link" href="/?unpick-demo" target="_blank" rel="noopener">Explore an example board ↗</a>
             </>
           )}
           {error && (

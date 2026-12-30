@@ -3,15 +3,16 @@ import { SourceDetails } from '../library/SourceDetails'
 import { SavedIndicator } from '../canvas/SavedIndicator'
 import { LogoMarkSmall } from '../components/glyphs'
 import { openDraft } from '../model/work'
-import type { Source, Stitch } from '../model/types'
+import type { BoardLayout, Source, Stitch } from '../model/types'
 import { newId, setState, setUI, useApp } from '../store'
 import { anchored } from './anchors'
 import { ArgumentMap } from './ArgumentMap'
+import { Board } from './Board'
 import { EvidenceCheck } from './EvidenceCheck'
 import { indexPaper, keyOf, needsReview, type Row, type PaperIndex } from './explore'
 
-type Tab = 'Trace' | 'Sources' | 'Argument map'
-const tabs: Tab[] = ['Trace', 'Sources', 'Argument map']
+type Tab = 'Board' | 'Trace' | 'Sources' | 'Argument map'
+const tabs: Tab[] = ['Board', 'Trace', 'Sources', 'Argument map']
 const pageSize = 36
 
 export function Explorer({ start, close }: { start: () => void; close: () => void }) {
@@ -22,7 +23,9 @@ export function Explorer({ start, close }: { start: () => void; close: () => voi
   const sources = a.sources.filter((s) => s.id !== original.sourceId)
   const initial =
     rows.find((r) => r.sentence.id === a.ui.unpickTarget) ?? rows.find((r) => r.links.length) ?? rows[0]
-  const [tab, view] = useState<Tab>('Trace')
+  const [tab, view] = useState<Tab>(a.ui.unpickTarget ? 'Trace' : 'Board')
+  const [boardInitial, setInitial] = useState<BoardLayout | undefined>(original.board)
+  const [boardRow, setRow] = useState<Row>()
   const [query, search] = useState('')
   const [filter, choose] = useState('All sentences')
   const [focus, pick] = useState(initial?.sentence.id)
@@ -71,6 +74,12 @@ export function Explorer({ start, close }: { start: () => void; close: () => voi
     sidebar.current?.scrollTo(0, 0)
   }, [selected, currentPage, tab, mobileDetail])
   function change(t: Tab) {
+    if (t === 'Board') {
+      const chosen = traceTab ? active : src && uses.get(src.id)?.[0]
+      if (chosen?.links.length) {
+        setInitial({ ...original.board, sentenceId: chosen.sentence.id, sourceId: src?.id })
+      }
+    }
     view(t)
     search('')
     choose('All sentences')
@@ -105,9 +114,10 @@ export function Explorer({ start, close }: { start: () => void; close: () => voi
       unpickTarget: row?.sentence.id,
     })
   }
+  const context = tab === 'Board' ? boardRow : active
   function showCanvas() {
-    if (!active || !traceTab) return close()
-    const { position, width } = active.block
+    if (!context || (!traceTab && tab !== 'Board')) return close()
+    const { position, width } = context.block
     const zoom = Math.max(0.35, Math.min(1, (innerWidth - 44) / (355 + width)))
     const viewport = {
       zoom,
@@ -115,7 +125,7 @@ export function Explorer({ start, close }: { start: () => void; close: () => voi
       y: 115 - position.y * zoom,
     }
     setState({ thesis: { ...a.thesis, viewport } })
-    setUI({ zoom, overlay: null, view: 'canvas', focusMode: false, unpickTarget: active.sentence.id })
+    setUI({ zoom, overlay: null, view: 'canvas', focusMode: false, unpickTarget: context.sentence.id })
   }
   return (
     <section className="up-shell">
@@ -129,7 +139,7 @@ export function Explorer({ start, close }: { start: () => void; close: () => voi
         <button className="tk-link" onClick={start}>
           New paper
         </button>
-        <button className="tk-btn" onClick={() => openDraft(active?.block.id || '')}>
+        <button className="tk-btn" onClick={() => openDraft(context?.block.id || '')}>
           Manuscript
         </button>
         <button className="tk-btn" onClick={showCanvas}>
@@ -146,12 +156,22 @@ export function Explorer({ start, close }: { start: () => void; close: () => voi
         <button
           className="up-original"
           disabled={!refs.get(original.sourceId)?.fileId}
-          onClick={() => originalPage()}
+          onClick={() => originalPage(tab === 'Board' ? boardRow : undefined)}
         >
           Original PDF ↗
         </button>
       </nav>
-      {tab === 'Argument map' ? (
+      {tab === 'Board' ? (
+        <Board
+          index={index}
+          initial={boardInitial}
+          trace={trace}
+          reverse={reverse}
+          original={refs.get(original.sourceId)?.fileId ? originalPage : undefined}
+          persist={(board) => setState({ thesis: { ...a.thesis, unpick: { ...original, board } } })}
+          onContext={setRow}
+        />
+      ) : tab === 'Argument map' ? (
         <ArgumentMap index={index} trace={trace} reverse={reverse} />
       ) : (
         <div className={'up-grid' + (mobileDetail ? ' up-detail' : '')}>

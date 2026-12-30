@@ -11,7 +11,14 @@ p.on('pageerror', lambda e: errors.append(str(e)))
 def button(text):
     return p.get_by_role('button', name=text, exact=True).first
 
+def enter_trace():
+    nav=p.locator('.up-tabs')
+    nav.wait_for()
+    if nav.get_by_role('button', name='Board', exact=True).get_attribute('aria-pressed')=='true':
+        button('Trace').click()
+
 def trace_reference():
+    enter_trace()
     p.get_by_label('Search paper').fill('We convert our match')
     p.locator('.up-sentence').first.click()
     p.locator('.up-source h3').filter(has_text='Actions Speak Louder').wait_for()
@@ -44,6 +51,8 @@ try:
     widths()
     snapshot('import')
     button('Rebuild as new project').click()
+    p.locator('.ub-desk').wait_for()
+    enter_trace()
     p.locator('.up-sentence').first.wait_for()
     widths()
     snapshot('explorer')
@@ -118,6 +127,7 @@ try:
     field=p.locator('textarea[aria-label="Manuscript text"]').nth(editor)
     field.fill(field.input_value().replace('We convert our match','We updated our match'))
     p.locator('.writing-desk').get_by_text('Unpick',exact=True).click()
+    enter_trace()
     p.get_by_label('Search paper').fill('We updated our match')
     p.locator('.up-sentence').first.click()
     assert p.locator('.te-verdict').count()==0
@@ -144,6 +154,7 @@ try:
     assert '29 references' in ui(p)
     button('Close').click()
     assert '(restored)' in ui(p)
+    enter_trace()
     p.locator('.up-sentence').first.click()
     p.locator('.up-aside summary').filter(has_text='Link a reference manually').click()
     p.get_by_label('Reference to link').select_option(index=1)
@@ -156,6 +167,8 @@ try:
     p.context.set_offline(True)
     p.locator('input[aria-label="Paper to unpick"]').set_input_files(str(papers/'decroos.pdf'))
     button('Rebuild as new project').click()
+    p.locator('.ub-desk').wait_for()
+    enter_trace()
     p.locator('.up-sentence').first.wait_for()
     p.locator('.up-sentence').first.click()
     p.locator('.up-back').click()

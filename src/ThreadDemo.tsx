@@ -80,9 +80,7 @@ export function ThreadDemo() {
           <h2 id="demo-title">Follow the thread.</h2>
           <p>Try a citation with sample field notes. Your own library stays untouched.</p>
         </div>
-        <a className="text-link" href="/?app">
-          Open the workspace →
-        </a>
+        <a className="text-link" href="/?unpick-demo">Explore a published paper →</a>
       </div>
       <div className="demo-window">
         <div className="demo-bar">

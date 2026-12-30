@@ -5,7 +5,14 @@ import { offline } from './updates'
 import { Landing } from './Landing'
 const root = createRoot(document.getElementById('root')!)
 offline()
-if (new URLSearchParams(location.search).has('app')) {
+if (new URLSearchParams(location.search).has('unpick-demo')) {
+  document.title = 'Tokasi · Unpick a paper'
+  void import('./unpick/BoardDemo')
+    .then(({ BoardDemo }) => root.render(<BoardDemo />))
+    .catch(() => {
+      document.getElementById('root')!.textContent = 'Reconnect and refresh to open the example.'
+    })
+} else if (new URLSearchParams(location.search).has('app')) {
   document.title = 'Tokasi · Workspace'
   window.addEventListener('pageshow', (e) => {
     if (e.persisted) location.reload()

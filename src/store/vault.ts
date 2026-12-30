@@ -9,7 +9,20 @@ const text = z.string(),
   xy = z.object({ x: n, y: n })
 const project = z.object({
   thesis: z.object({
-    unpick: z.object({ sourceId: id, warnings: z.array(text) }).optional(),
+    unpick: z
+      .object({
+        sourceId: id,
+        warnings: z.array(text),
+        board: z
+          .object({
+            sentenceId: id,
+            sourceId: id.optional(),
+            sources: z.array(id).max(4).optional(),
+            passages: z.array(id).max(3).optional(),
+          })
+          .optional(),
+      })
+      .optional(),
     id,
     title: text,
     appearance: z.enum(['light', 'dark']),

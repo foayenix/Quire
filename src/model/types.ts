@@ -14,8 +14,15 @@ export interface Viewport {
   zoom: number
 }
 
+export interface BoardLayout {
+  sentenceId: string
+  sourceId?: string
+  sources?: string[]
+  passages?: string[]
+}
+
 export interface Thesis {
-  unpick?: { sourceId: string; warnings: string[] }
+  unpick?: { sourceId: string; warnings: string[]; board?: BoardLayout }
   id: string
   title: string
   citationStyle: CitationStyle
