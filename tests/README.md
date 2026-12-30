@@ -10,3 +10,10 @@ From the repository root use Python 3.11+ in a virtual environment. Install Play
 - Run `python tests/interface.py` after the production build to check the standalone demo, six responsive widths, keyboard and touch interaction, reading and citing on phones, persistence and dialog focus.
 - Run `python tests/continuity.py` for the PDF-to-manuscript journey, page and note recovery, search, and small-screen navigation.
 - Run `python tests/writing.py` for paragraph breaks, keyboard-accessible section ordering and review dismissals across restarts.
+
+## Unpick
+
+- Run `node --experimental-strip-types --test tests/unpick*.test.mjs` on Node 22.18+ or 24 for the parser, text-layer extraction, reconstruction, evidence and export-position tests. Without fixtures, seven published-paper tests skip.
+- Follow [the six-paper validation notes](unpick-papers.md) and set `UNPICK_PAPER_DIR` to the absolute path of the directory containing the six PDFs to run all 26 tests. These include real citation links from two papers to a third.
+- After `npm run build`, run `UNPICK_PAPER_DIR=/absolute/path/to/papers python tests/unpick.py` with the browser dependencies above. Only `bransen.pdf` and `decroos.pdf` are needed for this test. It exercises import and cancellation, responsive layout, bidirectional links, PDF page navigation, the argument map, reference attachment, a simulated reader judgement, offline backup recovery, stale decision removal after an edit, manual relinking, Word export and a second offline import. The scripted judgement tests storage and has no scientific significance.
+- The old Quire worktree should be at revision `24be59f` when running the upgrade checks. Libraries without reconstructions still generate v1 archives. The new v2 header prevents older builds from silently dropping Unpick metadata. The beta reads both versions.

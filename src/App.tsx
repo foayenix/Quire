@@ -1,3 +1,4 @@
+import { Unpick } from './unpick/Unpick'
 import { FocusScope } from './components/FocusScope'
 import { OnboardingWelcome } from './onboarding/Onboarding'
 import { PdfReader } from './reader/PdfReader'
@@ -46,6 +47,7 @@ export default function App() {
   // ⌘, opens Settings, ⌘/ opens Help — from anywhere
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (getState().ui.overlay === 'unpick') return
       if (e.key === 'Escape' && getState().ui.overlay === 'desk') {
         setUI({ overlay: null })
         return
@@ -69,6 +71,7 @@ export default function App() {
 
   const overlay = app.ui.overlay ?? (app.ui.onboardingStep === 1 ? 'welcome' : null)
   const names = {
+    unpick:'Unpick a paper',
     welcome: 'Welcome to Tokasi',
     vault: 'Backups and updates',
     desk: 'Writing desk',
@@ -104,7 +107,7 @@ export default function App() {
   return (
     <div data-theme={dark ? 'dark' : undefined} style={{ position: 'relative', height: '100%' }}>
       <div style={{ height: '100%' }}>
-        {app.ui.view === 'reader' && app.ui.readerSourceId ? (
+        {overlay === 'unpick' ? null : app.ui.view === 'reader' && app.ui.readerSourceId ? (
           paper?.fileId ? (
             <PdfReader key={paper.id} source={paper} />
           ) : (
@@ -119,6 +122,7 @@ export default function App() {
       </div>
       {overlay && (
         <FocusScope key={overlay} label={names[overlay]}>
+          {overlay === 'unpick' && <Unpick key={app.thesis.id}/>}
           {overlay === 'welcome' && <OnboardingWelcome />}
           {app.ui.overlay === 'search' && <SearchPalette />}
           {app.ui.overlay === 'settings' && <SettingsModal />}

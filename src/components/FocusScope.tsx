@@ -26,7 +26,7 @@ export function FocusScope({ children, label }: { children: ReactNode; label: st
       else focus()
     }
     function trap(e: KeyboardEvent) {
-      if (e.key !== 'Tab') return
+      if (e.key !== 'Tab' || el.querySelector('dialog[open]')) return
       const all = controls()
       const i = all.indexOf(document.activeElement as HTMLElement)
       if (i < 0 || (e.shiftKey ? i === 0 : i === all.length - 1)) {

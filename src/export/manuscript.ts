@@ -5,6 +5,7 @@ import mla from './styles/modern-language-association.csl?raw'
 import { citedSources, spineBlocks, footnoteNumbers } from '../model/derive'
 import type { AppState } from '../store'
 import type { Source } from '../model/types'
+import { exportLines } from '../unpick/anchors'
 import { bibliographyHeading } from './cite'
 
 const csl = plugins.config.get('@csl')
@@ -39,13 +40,13 @@ export function compose(s: AppState) {
     numbers = footnoteNumbers(s)
   const blocks = spineBlocks(s).filter((b) => !b.reserved && b.sentences.some((t) => t.text.trim()))
   if (!blocks.length) throw Error('No bound text')
-  const groups = blocks.map((b) => ({
-    kicker: b.kicker,
-    lines: b.sentences.map((t) => {
+  const groups = blocks.map((b, i) => ({
+    kicker: b.page && blocks[i - 1]?.kicker === b.kicker ? '' : b.kicker,
+    lines: b.sentences.flatMap((t) => {
       const refs = s.stitches
         .filter((x) => x.blockId === b.id && x.sentenceId === t.id)
         .sort((a, b) => numbers.get(a.id)! - numbers.get(b.id)!)
-      return { text: t.text, refs }
+      return exportLines(t, refs)
     }),
   }))
   const citations = groups

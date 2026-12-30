@@ -174,6 +174,7 @@ function CanvasInner() {
         onNodeDragStop={onNodeDragStop}
         onSelectionChange={onSelectionChange}
         proOptions={{ hideAttribution: true }}
+        onlyRenderVisibleElements={!!app.thesis.unpick && nodes.length>350}
         minZoom={0.14}
         maxZoom={2.5}
         defaultViewport={app.thesis.viewport}
@@ -264,6 +265,7 @@ function CanvasInner() {
         right={
           <>
             <button className="plan-open" onClick={showPlan} title={app.thesis.nextStep||'Continue reading and writing'}><svg aria-hidden="true" width="14" height="17" viewBox="0 0 14 17"><path d="M2 1h10v14l-5-3.6L2 15Z" fill={app.thesis.nextStep?'currentColor':'none'} stroke="currentColor" strokeWidth="1.5"/></svg>Continue</button>
+            <button className="tk-link unpick-launch" onClick={()=>setUI({overlay:'unpick'})}>Unpick</button>
             <TopBarText onClick={()=>setUI({overlay:'desk'})}>Manuscript{app.stitches.some(x=>x.reviewText)?' •':''}</TopBarText>
             <TopBarText onClick={()=>setUI({overlay:'vault'})}>Backups</TopBarText>
             <TopBarText onClick={() => setUI({ view: 'library' })}>Library</TopBarText>

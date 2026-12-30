@@ -146,8 +146,8 @@ export function Landing() {
               has a <em>source.</em>
             </h1>
             <p>
-              Keep papers beside your draft. Connect a passage to the sentence it supports, then follow that thread
-              back whenever you need it.
+              Write with your sources beside you. Or unpick a finished paper and follow each citation
+              back to its source.
             </p>
             <div className="actions">
               <a href="/?app" className="launch">
@@ -156,6 +156,7 @@ export function Landing() {
               <a className="text-link" href="#workspace">
                 Try the demo ↓
               </a>
+              <a className="text-link" href="/?app&unpick">Unpick a paper →</a>
             </div>
             <small>No account needed &nbsp; · &nbsp; Saved on this device</small>
           </div>

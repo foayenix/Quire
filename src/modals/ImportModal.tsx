@@ -164,6 +164,7 @@ export function ImportModal() {
             Drop a PDF here, or click to browse. Tokasi reads the front matter; you confirm it.
           </span>
         </div>
+        <button className="tk-link" onClick={()=>setUI({overlay:'unpick'})}>Unpick a finished paper instead</button>
         <input
           ref={fileRef}
           type="file"
@@ -310,6 +311,14 @@ export function ImportModal() {
           >
             {editing ? 'Done editing' : 'Edit fields'}
           </button>
+          <button
+            className="tk-link" disabled={!!draft.reading}
+            onClick={()=>{
+              if(!pendingFileId)return
+              setUI({overlay:'unpick',unpickFile:{id:pendingFileId,name:draft.fileName},importDraft:null})
+              pendingFileId=null
+            }}
+          >Unpick</button>
           <button
             onClick={addToCanvas}
             disabled={!!draft.reading}

@@ -17,6 +17,19 @@ Use Node 22 or 24. Run `npm ci`, then `npm run dev`. The root shows the website.
 - Check revised claims. Confirm, move or unlink the citation. Reorder on the Spine and export Word, LaTeX or print to PDF. Check metadata, author parsing, punctuation and formatting before submission. PDF locators count file pages. Chicago uses notes, APA and MLA use inline references.
 - Open Backups for app updates, free local recovery and the monthly guide.
 
+## Unpick a paper
+
+Choose **Unpick a paper** on the welcome screen or **Unpick** in the workspace. The direct link is `/?app&unpick`. Select a searchable PDF from your device or a paper already attached to this project. Check the preview and choose **Rebuild as new project**. The current project stays intact. Tokasi stores the PDF and creates editable blocks, source cards and citation threads locally.
+
+- **Trace** a sentence or a specific citation. Open the original PDF at its page, inspect the printed wording, correct the source or change the link. Use **To review** for unmatched groups and edited claims.
+- **Sources** shows every linked sentence for one reference. Select a passage to return to its context. **Argument map** follows the sections in reading order and shows shared sources. Section roles and highlighted clauses are suggestions based on headings and title words.
+- In **Evidence check**, attach the cited paper and confirm its identity. Compare suggested passages, search the PDF or choose an existing highlight. Only your decision records support, contradiction or insufficient evidence. Changes to the claim or source can invalidate that decision.
+- Use **Canvas** to arrange the reconstruction. **Manuscript** opens editable text. Export via **Spine & export**. Untouched sentences retain citation positions where possible. After edits, confirm the links and check the reformatted document. Keep the original authors’ attribution.
+
+Unpick runs on-device with PDF.js and a local parser. It does not fetch missing papers. Scans need OCR first. Numeric markers and common author–year styles are supported. Tables, footnotes, superscripts, line breaks and ambiguous names can cause missing or incorrect matches. Verify titles, author boundaries, reference metadata and page order. The reconstruction cannot recover drafting history or exact visual layout. See [six published-paper checks](tests/unpick-papers.md).
+
+Full backups containing Unpick projects use archive v2 and need an Unpick-capable version to restore. This build also opens v1 backups. Projects remain local to the browser profile and site where they were created.
+
 ## Keep a separate copy
 
 Browser storage belongs to this exact website and browser profile. Keep the same production origin on updates. A preview URL, another computer or a new domain will have its own library. Never uninstall the app, wipe the browser or abandon the old domain before testing a backup.

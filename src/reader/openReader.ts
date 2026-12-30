@@ -22,6 +22,7 @@ export function closeReader() {
     readerOrigin: undefined,
     readerSourceId: null,
     readerHighlightId: null,
-    overlay: u.returnToDesk ? 'desk' : null,
+    overlay: u.returnToUnpick ? 'unpick' : u.returnToDesk ? 'desk' : null,
+    returnToUnpick:undefined,
   }))
 }

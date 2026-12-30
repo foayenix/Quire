@@ -411,6 +411,7 @@ function ExportPopover({ worksCited, onClose }: { worksCited: number; onClose: (
       </div>
 
       <div style={{ font: '400 12.5px/1.6 var(--font-sans)', color: 'var(--ink-secondary)', marginTop: 10 }}>
+        {app.thesis.unpick && <p>Reconstructed from a PDF. Review inferred links, unresolved markers and attribution. Tables and figures may need rebuilding.</p>}
         {worksCited} works cited · {app.blocks.filter(b=>!b.reserved&&b.spineIndex===null).length} loose blocks excluded. Check authors, dates and page numbers before submission. PDF uses your print dialog.
       </div>
 

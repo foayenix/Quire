@@ -97,6 +97,7 @@ export function OnboardingWelcome() {
           >
             Begin empty
           </button>
+          <button className="tk-link" onClick={()=>setUI({overlay:'unpick'})}>Unpick a paper</button>
         </div>
         <button className="tk-link" style={{marginTop:16}} onClick={()=>{finishTour();setUI({overlay:'vault'})}}>Restore a backup</button>
         <div style={{ display: 'flex', gap: 6, marginTop: 18 }}>

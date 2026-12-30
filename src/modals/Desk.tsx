@@ -59,6 +59,8 @@ export function Desk() {
       })),
     )
     .filter((s) => s.text.trim() || s.links.length)
+  const [limit, more] = useState(32)
+  const filtered = sentences.filter((s) => s.text.toLowerCase().includes(filter.toLowerCase()))
   const total = sentences.filter((s) => s.links.length).length
   function change(st: Stitch, patch: Partial<Stitch>) {
     setState((s) => ({ stitches: s.stitches.map((x) => (x.id === st.id ? { ...x, ...patch } : x)) }))
@@ -100,7 +102,15 @@ export function Desk() {
           value={st.sentenceId}
           onChange={(e) => {
             const t = sentences.find((t) => t.id === e.target.value)
-            if (t) change(st, { blockId: t.block.id, sentenceId: t.id, reviewText: undefined })
+            if (t)
+              change(st, {
+                blockId: t.block.id,
+                sentenceId: t.id,
+                reviewText: undefined,
+                origin: undefined,
+                check: undefined,
+                type: st.check ? 'cites' : st.type,
+              })
           }}
         >
           {sentences.map((s) => (
@@ -113,7 +123,7 @@ export function Desk() {
           <button
             className="tk-btn primary"
             disabled={!sentence?.text.trim()}
-            onClick={() => change(st, { reviewText: undefined })}
+            onClick={() => change(st, { reviewText: undefined, origin: undefined })}
           >
             Confirm link
           </button>
@@ -143,6 +153,9 @@ export function Desk() {
             />
             <SavedIndicator />
           </div>
+          <button className="tk-link" onClick={() => setUI({ overlay: 'unpick' })}>
+            Unpick
+          </button>
           {tab === 'Manuscript' && all.length > 0 && (
             <button className="tk-link" onClick={() => read(!reading)}>
               {reading ? 'Edit' : 'Read'}
@@ -239,14 +252,14 @@ export function Desk() {
                     <div className="start-draft">
                       <h3>Begin your manuscript</h3>
                       <p>
-                        Add a section to write your first paragraph. You can import papers and arrange them on the
-                        canvas at any time.
+                        Add a section to write your first paragraph. You can import papers and arrange them on
+                        the canvas at any time.
                       </p>
                     </div>
                   ) : (
                     <p className="on-desktop">
-                      Write in reading order. Loose notes are excluded from export. Choose Cite to link a sentence
-                      to a source.
+                      Write in reading order. Loose notes are excluded from export. Choose Cite to link a
+                      sentence to a source.
                     </p>
                   )}
                   {all.map((b) => (
@@ -263,7 +276,9 @@ export function Desk() {
                           }
                         }}
                         value={b.kicker}
-                        onChange={(e) => editBlock(b.id, b.sentences.map((t) => t.text).join(''), e.target.value)}
+                        onChange={(e) =>
+                          editBlock(b.id, b.sentences.map((t) => t.text).join(''), e.target.value)
+                        }
                       />
                       {b.passageId && <Passage block={b} />}
                       <WritingField
@@ -319,42 +334,45 @@ export function Desk() {
                         : 'Start a section in your manuscript to see your sentences here.'}
                     </p>
                   )}
-                  {sentences
-                    .filter((s) => s.text.toLowerCase().includes(filter.toLowerCase()))
-                    .map((s) => (
-                      <article key={s.id} className="passage">
-                        <small>{s.block.kicker}</small>
-                        <h3>{s.text}</h3>
-                        {tab === 'Evidence' ? (
-                          <>
-                            {!s.links.length && (
-                              <>
-                                <p>No source linked</p>
-                                <AddReference block={s.block} sentenceId={s.id} />
-                              </>
-                            )}
-                            {s.links.filter((st) => !st.reviewText).map(link)}
-                          </>
-                        ) : (
-                          <details>
-                            <summary>
-                              {s.links.some((l) => l.type === 'contradicts')
-                                ? 'How do you reconcile the conflicting findings?'
-                                : !s.links.length
-                                  ? 'What evidence or original observation justifies this claim?'
-                                  : s.links.length === 1
-                                    ? 'How would this conclusion change if you excluded this source?'
-                                    : 'How independent are the sources for this claim?'}
-                            </summary>
-                            <p>
-                              Consider the study designs, scope and limitations. Which words in the claim would you
-                              qualify?
-                            </p>
-                            {s.links.map(link)}
-                          </details>
-                        )}
-                      </article>
-                    ))}
+                  {filtered.slice(0, limit).map((s) => (
+                    <article key={s.id} className="passage">
+                      <small>{s.block.kicker}</small>
+                      <h3>{s.text}</h3>
+                      {tab === 'Evidence' ? (
+                        <>
+                          {!s.links.length && (
+                            <>
+                              <p>No source linked</p>
+                              <AddReference block={s.block} sentenceId={s.id} />
+                            </>
+                          )}
+                          {s.links.filter((st) => !st.reviewText).map(link)}
+                        </>
+                      ) : (
+                        <details>
+                          <summary>
+                            {s.links.some((l) => l.type === 'contradicts')
+                              ? 'How do you reconcile the conflicting findings?'
+                              : !s.links.length
+                                ? 'What evidence or original observation justifies this claim?'
+                                : s.links.length === 1
+                                  ? 'How would this conclusion change if you excluded this source?'
+                                  : 'How independent are the sources for this claim?'}
+                          </summary>
+                          <p>
+                            Consider the study designs, scope and limitations. Which words in the claim would
+                            you qualify?
+                          </p>
+                          {s.links.map(link)}
+                        </details>
+                      )}
+                    </article>
+                  ))}
+                  {filtered.length > limit && (
+                    <button className="tk-btn" onClick={() => more(limit + 32)}>
+                      Show more passages
+                    </button>
+                  )}
                 </>
               )}
             </>

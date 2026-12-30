@@ -11,8 +11,9 @@ export function remap(old: Sentence[], text: string) {
   let start = 0,
     end = 0
   while (start < before.length && before[start] === text[start]) start++
-  while (end < Math.min(before.length, text.length) - start && before.at(-1 - end) === text.at(-1 - end)) end++
-  const sentences = parts.map((text) => ({ text, id: '' }))
+  while (end < Math.min(before.length, text.length) - start && before.at(-1 - end) === text.at(-1 - end))
+    end++
+  const sentences: Sentence[] = parts.map((text) => ({ text, id: '' }))
   const targets = new Map<string, { id: string; review?: string }>()
   let pos = 0
   for (const s of old) {
@@ -26,6 +27,11 @@ export function remap(old: Sentence[], text: string) {
     const t = sentences[i]
     if (!t.id) t.id = s.id
     const changed = s.text.trim() !== t.text.trim()
+    if (!changed && s.extraction) t.extraction = s.extraction
+    else if (changed && s.extraction?.unmatched.length && !t.extraction) {
+      const unmatched = s.extraction.unmatched.filter((marker) => t.text.includes(marker))
+      if (unmatched.length) t.extraction = { original: s.extraction.original, unmatched }
+    }
     targets.set(s.id, { id: t.id, review: changed && s.text.trim() ? s.text : undefined })
   }
   for (const sent of sentences) if (!sent.id) sent.id = newId('sent')
@@ -48,7 +54,8 @@ export function editBlock(
     return {
       ...st,
       sentenceId: to.id,
-      reviewText: previous?.trim() === sentences.find((s) => s.id === to.id)?.text.trim() ? undefined : previous,
+      reviewText:
+        previous?.trim() === sentences.find((s) => s.id === to.id)?.text.trim() ? undefined : previous,
     }
   })
   const target = cite ? sentences[sentenceAtOffset(sentences, cite.offset)].id : undefined

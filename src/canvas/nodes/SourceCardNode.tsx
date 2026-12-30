@@ -84,6 +84,7 @@ export const SourceCardNode = memo(function SourceCardNode({ id, selected }: Nod
       style={{
         cursor: threading ? 'crosshair' : undefined,
         width: 200,
+        overflowWrap: 'anywhere',
         background: 'var(--paper)',
         border: selected ? 'var(--selection-border)' : '1px solid var(--border)',
         borderRadius: 8,

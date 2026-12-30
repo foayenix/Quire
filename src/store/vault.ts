@@ -9,6 +9,7 @@ const text = z.string(),
   xy = z.object({ x: n, y: n })
 const project = z.object({
   thesis: z.object({
+    unpick: z.object({ sourceId: id, warnings: z.array(text) }).optional(),
     id,
     title: text,
     appearance: z.enum(['light', 'dark']),
@@ -31,6 +32,7 @@ const project = z.object({
       authors: text,
       year: text,
       citationKey: text,
+      reference: z.object({ key: text, raw: text }).optional(),
       position: xy,
       publisher: text.optional(),
       journal: text.optional(),
@@ -61,7 +63,22 @@ const project = z.object({
       id,
       kicker: text,
       passageId: id.optional(),
-      sentences: z.array(z.object({ id, text })),
+      page: n.int().positive().optional(),
+      sentences: z.array(
+        z.object({
+          id,
+          text,
+          extraction: z
+            .object({
+              original: text,
+              unmatched: z.array(text),
+              anchors: z
+                .array(z.object({ start: n.int().nonnegative(), marker: text, sourceIds: z.array(id) }))
+                .optional(),
+            })
+            .optional(),
+        }),
+      ),
       position: xy,
       width: n,
       spineIndex: n.nullable(),
@@ -80,6 +97,15 @@ const project = z.object({
       type: z.enum(['cites', 'supports', 'contradicts']),
       createdAt: n,
       reviewText: text.optional(),
+      origin: z.object({ marker: text, inferred: text.optional() }).optional(),
+      check: z
+        .object({
+          verdict: z.enum(['supports', 'contradicts', 'insufficient']),
+          text,
+          passage: text,
+          checkedAt: n,
+        })
+        .optional(),
     }),
   ),
   regions: z.array(z.object({ id, label: text, position: xy })),
@@ -87,7 +113,7 @@ const project = z.object({
 })
 const schema = z.object({
   format: z.literal('tokasi'),
-  version: z.literal(1),
+  version: z.union([z.literal(1), z.literal(2)]),
   created: n,
   build: text,
   projects: z.array(project).min(1),
@@ -97,6 +123,8 @@ type Project = z.infer<typeof project>
 function checked(p: Project) {
   for (const key of ENTITY_STORES)
     if (new Set(p[key].map((v) => v.id)).size !== p[key].length) throw Error('Duplicate records')
+  if (p.thesis.unpick && !p.sources.some((s) => s.id === p.thesis.unpick?.sourceId && s.fileId))
+    throw Error('Missing original paper in the reconstructed project.')
   const sources = new Set(p.sources.map((s) => s.id))
   const highlights = new Map(p.highlights.map((h) => [h.id, h.sourceId]))
   if (
@@ -125,7 +153,9 @@ async function collect() {
   const all = await db.getAll('thesis')
   return Promise.all(
     all.map(async (thesis) => {
-      const entries = await Promise.all(ENTITY_STORES.map(async (k) => [k, (await db.get(k, thesis.id)) ?? []]))
+      const entries = await Promise.all(
+        ENTITY_STORES.map(async (k) => [k, (await db.get(k, thesis.id)) ?? []]),
+      )
       return checked(attached(project.parse({ thesis, ...Object.fromEntries(entries) })))
     }),
   )
@@ -155,13 +185,17 @@ async function hash(data: Blob) {
   const digest = await crypto.subtle.digest('SHA-256', await data.arrayBuffer())
   return Array.from(new Uint8Array(digest), (v) => v.toString(16).padStart(2, '0')).join('')
 }
-const magic = 'TOKASI01'
+const legacyMagic = 'TOKASI01'
+const unpickMagic = 'TOKASI02'
 const headerSize = 80
 export async function backupBlob() {
   await flushSave()
   const db = await getDB()
   const projects = await collect()
   if (!projects.length) throw Error('Create or open a project before backing up.')
+  // Restore opens the first copy. Preserve the current paper across a round trip.
+  const active = getState().thesis.id
+  projects.sort((a, b) => Number(b.thesis.id === active) - Number(a.thesis.id === active))
   const files = [],
     chunks: Blob[] = []
   for (const id of new Set(projects.flatMap((p) => p.sources.flatMap((s) => (s.fileId ? [s.fileId] : []))))) {
@@ -170,8 +204,12 @@ export async function backupBlob() {
     files.push({ id, size: blob.size, hash: await hash(blob) })
     chunks.push(blob)
   }
+  // Earlier clients discard fields they do not recognise. Refuse a lossy
+  // downgrade, while keeping archives of ordinary libraries compatible.
+  const version = projects.some((p) => p.thesis.unpick) ? 2 : 1
+  const magic = version === 2 ? unpickMagic : legacyMagic
   const manifest = new Blob([
-    JSON.stringify({ format: 'tokasi', version: 1, created: Date.now(), build: __BUILD__, projects, files }),
+    JSON.stringify({ format: 'tokasi', version, created: Date.now(), build: __BUILD__, projects, files }),
   ])
   if (manifest.size > 64 * 1024 * 1024)
     throw Error('This library exceeds the 64 MB text limit. PDF sizes are separate.')
@@ -180,13 +218,16 @@ export async function backupBlob() {
 }
 export async function inspect(blob: Blob) {
   const header = await blob.slice(0, headerSize).text()
-  if (!header.startsWith(magic)) throw Error('Choose a Tokasi version 1 archive.')
+  const version = header.startsWith(unpickMagic) ? 2 : header.startsWith(legacyMagic) ? 1 : 0
+  if (!version) throw Error('Choose a Tokasi version 1 or 2 archive.')
   const size = Number(header.slice(8, 16))
-  if (!Number.isSafeInteger(size) || size <= 0 || size > 64 * 1024 * 1024) throw Error('Invalid backup header.')
+  if (!Number.isSafeInteger(size) || size <= 0 || size > 64 * 1024 * 1024)
+    throw Error('Invalid backup header.')
   let at = headerSize + size
   const manifest = blob.slice(headerSize, at)
   if ((await hash(manifest)) !== header.slice(16)) throw Error('Backup verification failed. No data changed.')
   const data = schema.parse(JSON.parse(await manifest.text()))
+  if (data.version !== version) throw Error('Mismatched archive version.')
   const files = new Map<string, Blob>()
   for (const f of data.files) {
     const pdf = blob.slice(at, at + f.size, 'application/pdf')

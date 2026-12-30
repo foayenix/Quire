@@ -15,6 +15,7 @@ export interface Viewport {
 }
 
 export interface Thesis {
+  unpick?: { sourceId: string; warnings: string[] }
   id: string
   title: string
   citationStyle: CitationStyle
@@ -34,8 +35,9 @@ export interface Thesis {
 }
 
 export interface Source {
+  reference?: { key: string; raw: string }
   doi?: string
-  csl?: Record<string,unknown>
+  csl?: Record<string, unknown>
   id: string
   title: string
   authors: string
@@ -65,11 +67,17 @@ export interface Highlight {
 }
 
 export interface Sentence {
+  extraction?: {
+    original: string
+    unmatched: string[]
+    anchors?: import('../unpick/anchors').CitationAnchor[]
+  }
   id: string
   text: string
 }
 
 export interface Block {
+  page?: number
   id: string
   /** Kicker label, e.g. "3.2 — Situated knowledge" */
   kicker: string
@@ -94,6 +102,13 @@ export interface QuoteCard {
 }
 
 export interface Stitch {
+  origin?: { marker: string; inferred?: string }
+  check?: {
+    verdict: 'supports' | 'contradicts' | 'insufficient'
+    text: string
+    passage: string
+    checkedAt: number
+  }
   reviewText?: string
   id: string
   /** Origin: a whole source, or a specific highlight within it */

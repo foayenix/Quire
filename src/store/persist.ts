@@ -133,6 +133,9 @@ function freshUI(thesis: Thesis) {
   setUI({
     view: 'canvas' as const,
     onboardingStep: null,
+    unpickTarget: undefined,
+    unpickFile: undefined,
+    returnToUnpick: undefined,
     returnToDesk: undefined,
     readerOrigin: undefined,
     libraryQuery: undefined,
@@ -143,7 +146,7 @@ function freshUI(thesis: Thesis) {
     activeTool: null,
     selection: null,
     panel: null,
-    overlay: matchMedia('(max-width:720px)').matches ? 'desk' : null,
+    overlay: thesis.unpick ? 'unpick' : matchMedia('(max-width:720px)').matches ? 'desk' : null,
     dark: thesis.appearance === 'dark',
     zoom: thesis.viewport.zoom,
     dragCite: null,
@@ -269,7 +272,9 @@ export async function initPersistence() {
   })
   await navigator.locks.request('tokasi-writer', { ifAvailable: true }, async (lock) => {
     if (!lock) {
-      setUI({ startupError: 'This workspace is already open. Close the other Tokasi window, then try again.' })
+      setUI({
+        startupError: 'This workspace is already open. Close the other Tokasi window, then try again.',
+      })
       return
     }
     await hydrate()
@@ -307,6 +312,8 @@ async function hydrate() {
     return
   }
   if (!getState().ui.onboardingStep && matchMedia('(max-width:720px)').matches) setUI({ overlay: 'desk' })
+  if (getState().thesis.unpick || new URLSearchParams(location.search).has('unpick'))
+    setUI({ overlay: 'unpick' })
   if (new URLSearchParams(location.search).has('account')) setUI({ overlay: 'vault' })
   lastSaved = requested = fingerprint()
   setState({ hydrated: true })

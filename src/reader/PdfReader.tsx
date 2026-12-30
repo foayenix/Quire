@@ -44,14 +44,18 @@ export function PdfReader({ source }: { source: Source }) {
     open().catch(() => {
       if (!stopped) fail('Could not read the stored PDF. Try restoring a verified backup.')
     })
-    const obs = new ResizeObserver(([entry]) => resize(Math.min(850, Math.max(250, entry.contentRect.width - 30))))
+    const obs = new ResizeObserver(([entry]) =>
+      resize(Math.min(850, Math.max(250, entry.contentRect.width - 30))),
+    )
     obs.observe(container.current!)
     const escape = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !getState().ui.overlay) closeReader()
     }
     window.addEventListener('keydown', escape)
     setState((s) => ({
-      sources: s.sources.map((x) => (x.id === source.id ? { ...x, unread: false, lastOpenedAt: Date.now() } : x)),
+      sources: s.sources.map((x) =>
+        x.id === source.id ? { ...x, unread: false, lastOpenedAt: Date.now() } : x,
+      ),
     }))
     return () => {
       stopped = true
@@ -64,7 +68,9 @@ export function PdfReader({ source }: { source: Source }) {
     if (!pdf || !sheet.current) return
     if (page <= pdf.numPages)
       setState((s) => ({
-        sources: s.sources.map((x) => (x.id === source.id && x.lastPage !== page ? { ...x, lastPage: page } : x)),
+        sources: s.sources.map((x) =>
+          x.id === source.id && x.lastPage !== page ? { ...x, lastPage: page } : x,
+        ),
       }))
     const root = sheet.current
     let stopped = false,
@@ -104,10 +110,15 @@ export function PdfReader({ source }: { source: Source }) {
       await Promise.all([paint.promise, text.render()])
       if (!stopped) {
         scanned(!layer.textContent?.trim())
-        const h = getState().highlights.find((x) => x.id === getState().ui.readerHighlightId && x.page === page)
+        const h = getState().highlights.find(
+          (x) => x.id === getState().ui.readerHighlightId && x.page === page,
+        )
         const rect = h?.rects?.[0]
         if (rect && container.current) {
-          container.current.scrollTop = Math.max(0, rect[1] * viewport.height - container.current.clientHeight / 3)
+          container.current.scrollTop = Math.max(
+            0,
+            rect[1] * viewport.height - container.current.clientHeight / 3,
+          )
           container.current.scrollLeft = Math.max(0, rect[0] * viewport.width - 38)
         }
       }
@@ -162,17 +173,24 @@ export function PdfReader({ source }: { source: Source }) {
     <section className="pdf-reader">
       <header>
         <button className="tk-btn" onClick={closeReader}>
-          {a.ui.returnToDesk
-            ? a.ui.returnToDesk.tab === 'Plan'
-              ? '← Plan'
-              : '← Manuscript'
-            : a.ui.readerOrigin
-              ? '← Library'
-              : '← Canvas'}
+          {a.ui.returnToUnpick
+            ? 'Back to Unpick'
+            : a.ui.returnToDesk
+              ? a.ui.returnToDesk.tab === 'Plan'
+                ? '← Plan'
+                : '← Manuscript'
+              : a.ui.readerOrigin
+                ? '← Library'
+                : '← Canvas'}
         </button>
         <strong>{source.title}</strong>
         <div>
-          <button className="tk-btn" aria-label="Previous page" disabled={page <= 1} onClick={() => go(page - 1)}>
+          <button
+            className="tk-btn"
+            aria-label="Previous page"
+            disabled={page <= 1}
+            onClick={() => go(page - 1)}
+          >
             ‹
           </button>
           <select aria-label="Page" value={page} onChange={(e) => go(+e.target.value)}>
@@ -229,7 +247,9 @@ export function PdfReader({ source }: { source: Source }) {
       </main>
       <aside>
         <small>HIGHLIGHTS · {notes.length}</small>
-        <p>Select text and choose Highlight. Write alongside a passage, then choose which sentence to cite.</p>
+        <p>
+          Select text and choose Highlight. Write alongside a passage, then choose which sentence to cite.
+        </p>
         {[...notes]
           .sort((x, y) => Number(y.id === selected) - Number(x.id === selected))
           .map((h) => (

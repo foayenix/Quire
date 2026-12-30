@@ -107,7 +107,7 @@ export const WritingBlockNode = memo(function WritingBlockNode({ id, selected }:
   return (
     <div
       data-block-id={id}
-      style={style}
+      style={block.page ? {...style,overflowWrap:'anywhere'} : style}
       onDoubleClick={(e) => {
         e.stopPropagation()
         setUI({ editingBlockId: id, selection: null })
