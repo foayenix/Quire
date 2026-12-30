@@ -1,0 +1,42 @@
+from browser import *
+
+try:
+ p.goto(url+'?app')
+ click(p,'Begin empty')
+ click(p,'Add block')
+ ed=p.get_by_label('Block text')
+ ed.wait_for()
+ ed.focus()
+ p.keyboard.type('Day one.')
+ p.keyboard.press('Enter')
+ p.keyboard.press('Enter')
+ p.keyboard.type('Site notes.')
+ click(p,'Done')
+ click(p,'Manuscript')
+ desk=p.locator('.writing-desk')
+ assert desk.get_by_label('Manuscript text').input_value()=='Day one.\n\nSite notes.'
+ desk.get_by_label('Heading').first.fill('Observations')
+ click(desk,'+ Add section')
+ desk.get_by_label('Heading').last.fill('Approach')
+ desk.get_by_label('Manuscript text').last.fill('Pilot.')
+ click(desk,'Spine & export')
+ p.get_by_label('Move Approach up').click()
+ assert p.get_by_label('Move Approach up').is_disabled()
+ click(p,'Close ✕')
+ p.reload()
+ click(p,'Manuscript')
+ assert desk.get_by_label('Heading').first.input_value()=='Approach'
+ click(desk,'Close')
+ click(p,'Review')
+ p.get_by_text('dismiss',exact=True).nth(1).wait_for()
+ click(p,'dismiss')
+ p.get_by_text('Saved ·',exact=False).first.wait_for()
+ p.reload()
+ click(p,'Review')
+ p.get_by_text('dismiss',exact=True).first.wait_for()
+ assert p.get_by_text('dismiss',exact=True).count()==1
+ p.get_by_role('button',name='Review',exact=True).last.click()
+ desk.wait_for()
+ print('PASS paragraphs, section order, reopen and dismiss review prompts')
+finally:
+ b.close()

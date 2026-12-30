@@ -1,0 +1,14 @@
+# Updating Tokasi
+
+Keep the same origin, installed-app ID, database name (quire) and project identifiers across updates. Treat the historical name as part of the on-disk format. Never clear site data as a troubleshooting step. Close any old Quire tabs before the first upgrade.
+
+1. Branch from the deployed revision. Run npm ci, npm run build, and the browser tests in tests/README.md. Use a separate browser profile and synthetic projects.
+2. Before changing the schema, keep a reader for the old format. Migrate by copying, in one transaction. Check the source and destination counts and hashes. Test failure rollback, storage limits and restoration on a fresh device. Bump the archive format before changing the manifest. Keep old readers.
+3. Deploy a preview. Check the root, /?app, sw.js, PDF worker, downloads, and offline reopen. Existing local projects cannot appear under a preview origin. Never request real customer backups to test a release.
+4. Release to the existing production origin only after reviewing the diff and confirming the tests. Build identifiers use the deployment commit or a local source digest. The service worker installs all app assets in a new cache before activation. Users can check manually, save and restart, or close all app windows and reopen. Activation only removes obsolete Tokasi app caches.
+5. On the first app open after a build change, the client stores a local recovery point and retains the two most recent prior versions. Snapshots reference original immutable PDF IDs. They share browser storage with the active library. They do not replace external backups.
+6. On failure, stop rollout. Preserve the current library and the previous deployment. Revert code on the same origin only if the previous build understands the current schema. Otherwise issue a forward repair. Restore a verified .tokasi archive as copies if needed. Never ask users to clear storage.
+
+## Commercial release gates
+
+The installable web beta is free. Desktop and Cloud prices are indicative. Before accepting payments, complete signed installer distribution, verify paid entitlement and cancellation, configure private storage and retention, and test cross-account access denial and full restoration with synthetic data. Verify store licences, support arrangements and privacy terms before commercial launch.

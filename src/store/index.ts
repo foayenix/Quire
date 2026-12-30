@@ -1,3 +1,4 @@
+import { validCheck } from '../unpick/evidence'
 import { useSyncExternalStore } from 'react'
 import type {
   Block,
@@ -12,7 +13,8 @@ import type {
   Viewport,
 } from '../model/types'
 
-export type Overlay = 'search' | 'settings' | 'import' | 'export' | 'help' | null
+export type Overlay =
+  'unpick' | 'vault' | 'desk' | 'search' | 'settings' | 'import' | 'export' | 'help' | null
 export type Panel = 'spine' | 'review' | null
 export type View = 'canvas' | 'reader' | 'library'
 
@@ -35,6 +37,17 @@ export interface DragCite {
 }
 
 export interface UIState {
+  unpickFile?: { id: string; name: string }
+  unpickTarget?: string
+  returnToUnpick?: boolean
+  returnToDesk?: { filter: string; tab: string; scroll: number }
+  draftTarget?: string
+  readerOrigin?: 'library'
+  libraryQuery?: string
+  startupError?: string
+  saving?: boolean
+  saveFailed?: boolean
+  focusMode?: boolean
   view: View
   readerSourceId: string | null
   /** canvas viewport saved when leaving for Reader/Library — restored on return */
@@ -54,9 +67,6 @@ export interface UIState {
   /** review findings (derived on demand, kept for dismissal state) */
   findings: ReviewFinding[]
   reviewBusy: boolean
-  reviewOllamaDown: boolean
-  /** graph fingerprint at the last review — dismissals hold until it changes */
-  reviewFingerprint: string | null
   onboardingStep: number | null
   toast: string | null
   /** parsed-but-unconfirmed PDF import (file blob held in module memory) */
@@ -128,8 +138,6 @@ export const initialState: AppState = {
     readerHighlightId: null,
     findings: [],
     reviewBusy: false,
-    reviewOllamaDown: false,
-    reviewFingerprint: null,
     onboardingStep: null,
     toast: null,
     importDraft: null,
@@ -146,7 +154,37 @@ export function getState(): AppState {
 
 export function setState(patch: Partial<AppState> | ((s: AppState) => Partial<AppState>)) {
   const p = typeof patch === 'function' ? patch(state) : patch
-  state = { ...state, ...p }
+  const next = { ...state, ...p }
+  // Never carry a human judgement across a changed claim, source or passage.
+  if ((p.stitches || p.blocks || p.sources || p.highlights) && next.stitches.some((st) => st.check)) {
+    const sameProject = state.thesis.id === next.thesis.id
+    const oldSources = new Map(state.sources.map((s) => [s.id, s]))
+    const sources = new Map(next.sources.map((s) => [s.id, s]))
+    const sentences = new Map(next.blocks.flatMap((b) => b.sentences.map((s) => [s.id, s] as const)))
+    const highlights = new Map(next.highlights.map((h) => [h.id, h]))
+    next.stitches = next.stitches.map((st) => {
+      if (!st.check) return st
+      const prev = oldSources.get(st.sourceId),
+        source = sources.get(st.sourceId)
+      const replaced =
+        sameProject &&
+        prev &&
+        source &&
+        (source?.fileId !== prev.fileId ||
+          source.title !== prev.title ||
+          source.doi !== prev.doi ||
+          source.authors !== prev.authors ||
+          source.year !== prev.year)
+      if (
+        source &&
+        !replaced &&
+        validCheck(st, sentences.get(st.sentenceId), highlights.get(st.highlightId || ''))
+      )
+        return st
+      return { ...st, check: undefined, type: st.type === st.check.verdict ? 'cites' : st.type }
+    })
+  }
+  state = next
   listeners.forEach((l) => l())
 }
 

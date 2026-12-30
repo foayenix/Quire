@@ -5,6 +5,38 @@ import type { ThreadType, XY } from '../model/types'
 import { sentenceAnchorOffset, threadPath } from './threadGeometry'
 import { cancelDragCite, hitTestSentence } from './dragCite'
 
+function commit(type: ThreadType) {
+  const s = getState()
+  const dc = s.ui.dragCite
+  if (!dc?.target || !dc.picking) return
+  const { blockId, sentenceId } = dc.target
+  const { sourceId, highlightId } = dc
+  if (
+    !s.blocks.some((b) => b.id === blockId && b.sentences.some((t) => t.id === sentenceId)) ||
+    !s.sources.some((x) => x.id === sourceId)
+  )
+    return cancelDragCite()
+  if (
+    s.stitches.some(
+      (x) =>
+        x.sentenceId === sentenceId &&
+        x.blockId === blockId &&
+        x.sourceId === sourceId &&
+        x.highlightId === highlightId,
+    )
+  ) {
+    setUI({ dragCite: null, toast: 'This source is already linked here. Change the relationship in Manuscript.' })
+    return
+  }
+  setState({
+    stitches: [
+      ...s.stitches,
+      { id: newId('st'), sourceId, highlightId, blockId, sentenceId, type, createdAt: Date.now() },
+    ],
+  })
+  setUI({ dragCite: null })
+}
+
 const TYPES: ThreadType[] = ['cites', 'supports', 'contradicts']
 
 /**
@@ -21,7 +53,6 @@ export function DragCiteLayer() {
   const [endpoint, setEndpoint] = useState<XY | null>(null)
   const cursorRef = useRef<XY | null>(null)
   const endpointRef = useRef<XY | null>(null)
-  const settlingRef = useRef(false)
 
   const active = drag != null
 
@@ -30,7 +61,6 @@ export function DragCiteLayer() {
       setEndpoint(null)
       cursorRef.current = null
       endpointRef.current = null
-      settlingRef.current = false
       return
     }
 
@@ -44,7 +74,7 @@ export function DragCiteLayer() {
       const cur = endpointRef.current
       if (target && cur) {
         // slight physical weight: the curve lags the pointer
-        const k = settlingRef.current ? 0.28 : 0.35
+        const k = 0.35
         const nx = cur.x + (target.x - cur.x) * k
         const ny = cur.y + (target.y - cur.y) * k
         endpointRef.current = { x: nx, y: ny }
@@ -73,48 +103,23 @@ export function DragCiteLayer() {
       }
     }
 
-    const commit = (type: ThreadType) => {
-      const dc = getState().ui.dragCite
-      if (!dc?.target) return
-      settlingRef.current = true
-      const anchor = anchorPointFor(dc.target.blockId, dc.target.sentenceId)
-      if (anchor) cursorRef.current = anchor
-      // let the thread relax onto the anchor, then hand off to ThreadLayer
-      setTimeout(() => {
-        const s = getState()
-        const dc2 = s.ui.dragCite
-        if (!dc2?.target) return
-        setState({
-          stitches: [
-            ...s.stitches,
-            {
-              id: newId('st'),
-              sourceId: dc2.sourceId,
-              highlightId: dc2.highlightId,
-              blockId: dc2.target.blockId,
-              sentenceId: dc2.target.sentenceId,
-              type,
-              createdAt: Date.now(),
-            },
-          ],
-        })
-        setUI({ dragCite: null })
-      }, 200)
-    }
-
     const onPointerUp = (e: PointerEvent) => {
       const dc = getState().ui.dragCite
       if (!dc || dc.picking) return
-      if (dc.target) {
-        const anchor = anchorPointFor(dc.target.blockId, dc.target.sentenceId)
+      const target = hitTestSentence(e.clientX, e.clientY)
+      if (target) {
+        const anchor = anchorPointFor(target.blockId, target.sentenceId)
         if (anchor) cursorRef.current = anchor
-        setUI({ dragCite: { ...dc, picking: true, pickType: 'cites' } })
+        setUI({ dragCite: { ...dc, target, picking: true, pickType: 'cites' } })
       } else {
         cancelDragCite()
       }
       e.preventDefault()
     }
 
+    const cancel = () => {
+      if (!getState().ui.dragCite?.picking) cancelDragCite()
+    }
     const onKeyDown = (e: KeyboardEvent) => {
       const dc = getState().ui.dragCite
       if (!dc) return
@@ -137,11 +142,13 @@ export function DragCiteLayer() {
 
     window.addEventListener('pointermove', onPointerMove)
     window.addEventListener('pointerup', onPointerUp)
+    window.addEventListener('pointercancel', cancel)
     window.addEventListener('keydown', onKeyDown, true)
     return () => {
       cancelAnimationFrame(raf)
       window.removeEventListener('pointermove', onPointerMove)
       window.removeEventListener('pointerup', onPointerUp)
+      window.removeEventListener('pointercancel', cancel)
       window.removeEventListener('keydown', onKeyDown, true)
     }
   }, [active, screenToFlowPosition, getZoom])
@@ -149,27 +156,6 @@ export function DragCiteLayer() {
   if (!drag || !endpoint) return null
 
   const path = threadPath(drag.originPoint, endpoint)
-
-  const commitClick = (type: ThreadType) => {
-    const dc = getState().ui.dragCite
-    if (!dc?.target) return
-    const s = getState()
-    setState({
-      stitches: [
-        ...s.stitches,
-        {
-          id: newId('st'),
-          sourceId: dc.sourceId,
-          highlightId: dc.highlightId,
-          blockId: dc.target.blockId,
-          sentenceId: dc.target.sentenceId,
-          type,
-          createdAt: Date.now(),
-        },
-      ],
-    })
-    setUI({ dragCite: null })
-  }
 
   return (
     <ViewportPortal>
@@ -181,7 +167,14 @@ export function DragCiteLayer() {
         <circle cx={path.origin.x} cy={path.origin.y} r={3} fill="var(--accent)" />
         <path d={path.d} fill="none" stroke="var(--accent)" strokeWidth={1.5} strokeLinecap="round" />
         {(drag.target || drag.picking) && (
-          <circle cx={path.anchor.x} cy={path.anchor.y} r={2.4} fill="none" stroke="var(--accent)" strokeWidth={1.5} />
+          <circle
+            cx={path.anchor.x}
+            cy={path.anchor.y}
+            r={2.4}
+            fill="none"
+            stroke="var(--accent)"
+            strokeWidth={1.5}
+          />
         )}
       </svg>
 
@@ -207,7 +200,7 @@ export function DragCiteLayer() {
             return (
               <button
                 key={t}
-                onClick={() => commitClick(t)}
+                onClick={() => commit(t)}
                 style={{
                   font: `${sel ? 500 : 400} 11px var(--font-sans)`,
                   color: sel ? 'var(--on-accent)' : 'var(--ink-secondary)',

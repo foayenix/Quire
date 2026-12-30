@@ -3,7 +3,7 @@ import { LogoMarkSmall } from './glyphs'
 
 /**
  * Reusable top bar shell (Canvas / Reader / Library) — per frame #2a.
- * 52px tall, logo + "Quire" wordmark + divider + surface title on the left,
+ * 52px tall, logo + "Tokasi" wordmark + divider + surface title on the left,
  * a status/actions area on the right.
  */
 export function TopBar({
@@ -23,7 +23,7 @@ export function TopBar({
   right?: ReactNode
 }) {
   return (
-    <div
+    <div className="tk-top"
       style={{
         position: 'absolute',
         top: 0,
@@ -42,13 +42,13 @@ export function TopBar({
         {left ?? (
           <>
             <LogoMarkSmall />
-            <span style={{ font: "500 17px var(--font-serif)", color: 'var(--ink)' }}>Quire</span>
+            <span style={{ font: "500 17px var(--font-serif)", color: 'var(--ink)' }}><a href="/" style={{color:'inherit',textDecoration:'none'}}>Tokasi</a></span>
             {title !== undefined && (
               <>
                 <span style={{ width: 1, height: 16, background: 'var(--border)' }} />
                 {onTitleChange ? (
                   <input
-                    className="q-title-input"
+                    aria-label="Project title" className="q-title-input"
                     value={titlePlaceholder ? '' : title}
                     placeholder="Untitled thesis"
                     onChange={(e) => onTitleChange(e.target.value)}
@@ -58,7 +58,7 @@ export function TopBar({
                     }}
                     title="Name this thesis"
                     style={{
-                      font: '400 12.5px var(--font-sans)',
+                      font: '400 14px var(--font-sans)',
                       color: 'var(--ink-secondary)',
                       background: 'transparent',
                       border: 'none',
@@ -71,7 +71,7 @@ export function TopBar({
                 ) : (
                   <span
                     style={{
-                      font: '400 12.5px var(--font-sans)',
+                      font: '400 14px var(--font-sans)',
                       color: titlePlaceholder ? 'var(--ink-faint)' : 'var(--ink-secondary)',
                     }}
                   >
@@ -97,13 +97,13 @@ export function TopBarText({
   onClick?: () => void
 }) {
   if (!onClick) {
-    return <span style={{ font: '400 12.5px var(--font-sans)', color: 'var(--ink-secondary)' }}>{children}</span>
+    return <span style={{ font: '400 14px var(--font-sans)', color: 'var(--ink-secondary)' }}>{children}</span>
   }
   return (
     <button
       onClick={onClick}
       style={{
-        font: '400 12.5px var(--font-sans)',
+        font: '400 14px var(--font-sans)',
         color: 'var(--ink-secondary)',
         background: 'none',
         border: 'none',

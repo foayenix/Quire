@@ -14,7 +14,7 @@ export function EmptyState({
         position: 'absolute',
         top: '50%',
         left: '50%',
-        transform: 'translate(-50%,-54%)',
+        transform: 'translate(-50%,-54%)',width:'95%',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -31,9 +31,9 @@ export function EmptyState({
           maxWidth: 460,
         }}
       >
-        A quire is a gathering of pages,
+        Every claim
         <br />
-        before they are bound.
+        has a source.
       </div>
       <div
         style={{

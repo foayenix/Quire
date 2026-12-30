@@ -46,14 +46,14 @@ export const RegionLabelNode = memo(function RegionLabelNode({ id }: NodeProps) 
               font: '500 19px var(--font-sans)',
               letterSpacing: '.16em',
               textTransform: 'uppercase',
-              color: unsorted ? 'var(--ink-faintest)' : 'var(--ink-faint)',
+              color: unsorted ? 'var(--ink-secondary)' : 'var(--ink-secondary)',
               whiteSpace: 'nowrap',
             }}
           >
             {label}
           </div>
           {subline && (
-            <div style={{ font: '400 12px var(--font-sans)', color: 'var(--ink-faintest)', marginTop: 3 }}>
+            <div style={{ font: '400 12px var(--font-sans)', color: 'var(--ink-secondary)', marginTop: 3 }}>
               {subline}
             </div>
           )}
@@ -65,10 +65,10 @@ export const RegionLabelNode = memo(function RegionLabelNode({ id }: NodeProps) 
   return (
     <div
       style={{
-        font: '500 10.5px var(--font-sans)',
+        font: '500 12px var(--font-sans)',
         letterSpacing: '.16em',
         textTransform: 'uppercase',
-        color: unsorted ? 'var(--ink-faintest)' : 'var(--ink-faint)',
+        color: unsorted ? 'var(--ink-secondary)' : 'var(--ink-secondary)',
         whiteSpace: 'nowrap',
       }}
     >

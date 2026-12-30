@@ -5,7 +5,7 @@ import { StitchGlyph } from '../components/glyphs'
 /**
  * Help — a small handbook inside the app. Same left-nav modal shell as
  * Settings; each pane is a short, plain-language walkthrough of one part
- * of Quire. Opened with the ? button or ⌘/ from anywhere.
+ * of Tokasi. Opened with the ? button or ⌘/ from anywhere.
  */
 
 type Pane =
@@ -150,7 +150,7 @@ export function HelpModal() {
             </button>
           ))}
           <div style={{ marginTop: 'auto', padding: '0 12px', font: '400 10.5px/1.6 var(--font-sans)', color: 'var(--ink-faint)' }}>
-            Everything stays on this machine. Quire has no account and no cloud.
+            Use Backups to download your library and restore copies on a new device.
           </div>
         </div>
 
@@ -158,13 +158,16 @@ export function HelpModal() {
         <div style={{ flex: 1, padding: '28px 34px', display: 'flex', flexDirection: 'column', gap: 14, overflowY: 'auto' }}>
           {pane === 'First steps' && (
             <>
-              <H>What Quire is</H>
+              <H>What Tokasi is</H>
               <P>
-                A quire is a gathering of pages before they are bound. Here it means one canvas that holds your
+                Tokasi gives you a canvas that holds your
                 reading on the left and your writing on the right — and the threads you stitch between them.
                 Footnotes, bibliography, and chapter order all fall out of those threads; you never manage them by
                 hand.
               </P>
+              <Sub>Coming back to a project</Sub>
+              <P>Choose <em>Continue</em> on the canvas or <em>Plan</em> in Manuscript. Leave a next step, return to your last section or reopen a PDF on the last page you read. Your next step stays in your project and its backups.</P>
+              <P>Choose <em>Write from passage</em> on a highlight to keep it beside a new section. Write in your own words, then choose <em>Cite</em> and select the sentence it supports.</P>
               <Sub>The canvas</Sub>
               <P>
                 The dotted field is your desk. Drag anything anywhere; scroll or pinch to zoom. Zoom far out and the
@@ -172,7 +175,7 @@ export function HelpModal() {
               </P>
               <Sub>Getting something on the table</Sub>
               <P>
-                Drop a PDF anywhere on the canvas, or use <em>Import source</em> in the toolbar. Quire reads the
+                Drop a PDF anywhere on the canvas, or use <em>Import source</em> in the toolbar. Tokasi reads the
                 front matter and asks you to confirm the details. To start writing instead, choose{' '}
                 <em>Add block</em> and just type.
               </P>
@@ -180,7 +183,7 @@ export function HelpModal() {
               <P>
                 With the <em>Thread</em> tool in hand, drag from a source card and let go on a sentence you wrote.
                 That stitch <StitchGlyph size={11} color="var(--accent)" /> becomes a footnote by itself. Everything
-                else in Quire is furniture around this one move.
+                else in Tokasi is furniture around this one move.
               </P>
             </>
           )}
@@ -212,7 +215,7 @@ export function HelpModal() {
             <>
               <H>Threads &amp; footnotes</H>
               <P>
-                A thread ties a specific source — or a specific highlight — to a specific sentence of yours. Quire
+                A thread ties a specific source — or a specific highlight — to a specific sentence of yours. Tokasi
                 calls one tied thread a stitch. The footnote number appears in your prose the moment the stitch
                 lands, and renumbers itself if the order of your writing changes.
               </P>
@@ -247,7 +250,7 @@ export function HelpModal() {
               </P>
               <Sub>Loose vs. bound</Sub>
               <P>
-                A block starts <em>loose</em> — dashed border, no number — until you give it a place on the Spine.
+                New blocks join the Spine automatically. Choose Move to loose notes to exclude one.
                 Loose blocks are for drafts and asides; they still take threads, and their footnotes join the
                 sequence once the block is bound.
               </P>
@@ -264,7 +267,7 @@ export function HelpModal() {
               <H>The Spine &amp; export</H>
               <P>
                 The Spine (the tab on the right edge) is your manuscript's running order. Every bound block appears
-                as a row; drag rows to reorder chapters without moving anything on the canvas. Footnotes renumber
+                as a row. Drag rows or use the arrows to reorder sections without moving anything on the canvas. Footnotes renumber
                 live as you do.
               </P>
               <Sub>Reserved slots</Sub>
@@ -275,7 +278,7 @@ export function HelpModal() {
               <Sub>Export</Sub>
               <P>
                 From the Spine, <em>Export</em> assembles the whole manuscript — prose in Spine order, footnotes,
-                and bibliography — as .docx or LaTeX. The citation style (Chicago, APA, MLA) is chosen in Settings,
+                and bibliography — as .docx, LaTeX or a printed PDF. The citation style (Chicago, APA, MLA) is chosen in Settings,
                 and changing it re-lays every footnote for you.
               </P>
             </>
@@ -285,22 +288,16 @@ export function HelpModal() {
             <>
               <H>Review</H>
               <P>
-                Review reads your canvas the way an advisor might: it flags claims that close a block without a
+                Review highlights passages without a
                 thread behind them, blocks with no sources at all, arguments leaning too hard on one voice, and
                 reading you've highlighted but never used.
               </P>
               <Sub>Working through it</Sub>
               <P>
-                Each note has a <em>show</em> that pans the canvas to the object in question. Dismiss what you
-                disagree with — dismissals hold until the canvas actually changes. Select a block first to review
-                just that block.
+                Open a prompt to check the passage or source. Select a block before running Review to focus on one section. Dismissals stay with your project while the prompt is unchanged.
               </P>
-              <Sub>A quiet extra</Sub>
-              <P>
-                If a local Ollama model is running on your machine, Review phrases its margin notes in fuller prose,
-                and Library search gains a semantic ear. Without it, everything still works — the notes are simply
-                more plainspoken.
-              </P>
+              <Sub>Local checks</Sub>
+              <P>Review checks links between your text and sources. You decide whether the evidence supports your claim. If you enable Ollama in Settings, a local model can rephrase prompts and help search your Library.</P>
             </>
           )}
 
@@ -309,8 +306,7 @@ export function HelpModal() {
               <H>Library &amp; theses</H>
               <P>
                 The Library (top right of the canvas) is your reading ledger — every source, its highlights,
-                stitches, and when you last opened it. Search covers titles, authors, and the text of your
-                highlights. Click a row to read.
+                stitches, and when you last opened it. Search titles, authors, years, DOIs, citation keys, notes or highlights. Open a result to read the matching passage. Choose <em>Edit</em> to correct source details across your project.
               </P>
               <Sub>More than one thesis</Sub>
               <P>
